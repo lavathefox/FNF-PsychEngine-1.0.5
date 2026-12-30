@@ -27,7 +27,11 @@ class ModImporter
 			if(vslice ? !ClientPrefs.data.importVSlice : (!codename || !ClientPrefs.data.importCodename)) continue;
 			var errors:Array<String> = [];
 			if(vslice) importVSlice(root, errors);
-			else importCodename(root, errors);
+			else
+			{
+				importCodename(root, errors);
+				#if HSCRIPT_ALLOWED guard('scripts', errors, () -> api.mods.ModChecker.scan(root, errors)); #end
+			}
 			if(!FileSystem.exists(root + 'pack.json')) write(root + 'pack.json', {name: folder, description: vslice ? 'Imported V-Slice mod' : 'Imported Codename Engine mod'});
 			File.saveContent(marker, errors.join('\n'));
 			for(error in errors) trace(error);
