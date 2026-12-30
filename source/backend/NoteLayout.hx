@@ -2,11 +2,34 @@ package backend;
 
 import objects.Note;
 import objects.StrumNote;
+import states.PlayState;
 
 class NoteLayout
 {
-	public static inline function vslice():Bool
-		return ClientPrefs.data.noteLayout == 'V-Slice';
+	#if mobile
+	static var owner:PlayState;
+	static var locked:Bool = false;
+	#end
+
+	public static function vslice():Bool
+	{
+		var wanted = ClientPrefs.data.noteLayout == 'V-Slice';
+		#if mobile
+		var play = PlayState.instance;
+		if(play != null && FlxG.state == play)
+		{
+			if(owner != play)
+			{
+				owner = play;
+				locked = wanted && !mobile.TouchControls.hidden();
+			}
+			return locked;
+		}
+		return wanted && !mobile.TouchControls.hidden();
+		#else
+		return wanted;
+		#end
+	}
 
 	public static inline function down():Bool
 		return vslice() || ClientPrefs.data.downScroll;
