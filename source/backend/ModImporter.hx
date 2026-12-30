@@ -21,9 +21,9 @@ class ModImporter
 			var root = Paths.mods(folder) + '/';
 			var vslice = FileSystem.exists(root + '_polymod_meta.json');
 			var codename = isCodename(root);
-			var marker = root + (codename && !vslice ? '.psych_imported_v3' : '.psych_imported');
+			var marker = root + (codename && !vslice ? '.psych_imported_v4' : '.psych_imported');
 			if(!again && FileSystem.exists(marker)) continue;
-			force = again || (codename && !vslice && (FileSystem.exists(root + '.psych_imported') || FileSystem.exists(root + '.psych_imported_v2')));
+			force = again || (codename && !vslice && (FileSystem.exists(root + '.psych_imported') || FileSystem.exists(root + '.psych_imported_v2') || FileSystem.exists(root + '.psych_imported_v3')));
 			if(vslice ? !ClientPrefs.data.importVSlice : (!codename || !ClientPrefs.data.importCodename)) continue;
 			var errors:Array<String> = [];
 			if(vslice) importVSlice(root, errors);
@@ -377,6 +377,17 @@ class ModImporter
 		try return element(path).get('icon') ?? name catch(e:Dynamic) return name;
 	}
 
+	static function freeplayIcon(root:String, wanted:Array<Dynamic>, opponent:String):String
+	{
+		for(name in wanted)
+		{
+			if(name == null || name == 'face') continue;
+			for(path in ['$name', 'icon-$name', '$name/icon'])
+				if(api.mods.ModAssets.insensitive(root + 'images/icons/$path.png') != null) return name;
+		}
+		return iconOf(root, opponent);
+	}
+
 	static function importCodename(root:String, errors:Array<String>)
 	{
 		colors = [];
@@ -437,7 +448,7 @@ class ModImporter
 						player: names[1], opponent: names[0], girlfriend: names[2], stage: chart.stage ?? 'stage'}, codenameEvents(events, chart.strumLines, chart.scrollSpeed ?? 1, meta.bpm ?? 100));
 					var label = difficulty.charAt(0).toUpperCase() + difficulty.substr(1);
 					if(!difficulties.contains(label)) difficulties.push(label);
-					icons.set(song, meta.icon ?? shared.icon ?? iconOf(root, names[0]));
+					icons.set(song, freeplayIcon(root, [meta.icon, shared.icon], names[0]));
 					var tint:Dynamic = meta.color ?? shared.color;
 					if(tint != null)
 					{
