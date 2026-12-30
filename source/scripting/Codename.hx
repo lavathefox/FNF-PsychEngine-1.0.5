@@ -2,7 +2,6 @@ package scripting;
 
 #if HSCRIPT_ALLOWED
 import psychlua.HScript;
-import psychlua.ModchartSprite;
 import psychlua.LuaUtils;
 import crowplexus.hscript.Expr;
 import crowplexus.hscript.Tools;
@@ -13,7 +12,6 @@ import haxe.Json;
 @:access(crowplexus.iris.Iris)
 class Codename
 {
-	static var statics:Map<String, Dynamic> = [];
 	var shared:Map<String, Dynamic> = [];
 	var scripts:Array<HScript> = [];
 	var loaded:Array<String> = [];
@@ -86,52 +84,17 @@ class Codename
 		loaded.push(path);
 		try
 		{
-			var script = new HScript(null, path, null, true);
-			var interp = new CodenameInterp(shared, statics);
-			interp.parentInstance = parent ?? play;
-			interp.play = play;
-			interp.showPosOnLog = false;
-			for(key => value in script.interp.variables) interp.variables.set(key, value);
-			script.interp = interp;
-			var exported:Array<String> = [];
-			script.scriptCode = prepare(script.scriptCode, exported);
-			expose(script);
-			if(parent != null) script.set('character', parent);
-			script.execute();
-			for(name in exported) shared.set(name, script.interp.variables.get(name));
-			scripts.push(script);
+			scripts.push(api.mods.ModScript.load(path, parent ?? play, shared, script -> {
+				expose(script);
+				if(parent != null) script.set('character', parent);
+			}));
 		}
 		catch(e:Dynamic)
 			report(path, e);
 	}
 
-	function prepare(code:String, exported:Array<String>):String
-	{
-		code = ~/^[ \t]*import[ \t]+funkin\.[^;\r\n]*;/gm.replace(code, '');
-		code = ~/^([ \t]*)(public|static)[ \t]+(?:(?:public|static)[ \t]+)?var[ \t]+(\w+)([ \t]*:[ \t]*[\w\.<>, ]+?)?[ \t]*(=|;)/gm.map(code, function(reg:EReg)
-		{
-			var name = reg.matched(3);
-			var assigns = reg.matched(5) == '=';
-			var target = reg.matched(2) == 'static' ? statics : shared;
-			var exists = target.exists(name);
-			if(!exists) target.set(name, null);
-			if(!assigns) return reg.matched(1);
-			return reg.matched(1) + (exists && target == statics ? 'var __kept =' : '$name =');
-		});
-		return ~/^([ \t]*)public[ \t]+function[ \t]+(\w+)/gm.map(code, function(reg:EReg)
-		{
-			exported.push(reg.matched(2));
-			return reg.matched(1) + 'function ' + reg.matched(2);
-		});
-	}
-
 	function expose(script:HScript)
 	{
-		script.set('FunkinSprite', CodenameSprite);
-		script.set('FunkinText', flixel.text.FlxText);
-		script.set('CoolUtil', CoolUtil);
-		script.set('Options', {gameplayShaders: ClientPrefs.data.shaders, downscroll: ClientPrefs.data.downScroll,
-			antialiasing: ClientPrefs.data.antialiasing, ghostTapping: ClientPrefs.data.ghostTapping, flashingMenu: ClientPrefs.data.flashing});
 		script.set('stage', {getSprite: (name:String) -> MusicBeatState.getVariables().get(name)});
 		script.set('strumLines', {members: [
 			{members: play.opponentStrums.members, characters: [play.dad], cpu: true},
@@ -139,6 +102,7 @@ class Codename
 			{members: [], characters: [play.gf], cpu: true}
 		]});
 		script.set('cpuStrums', play.opponentStrums);
+		script.set('executeEvent', api.mods.CodenameAPI.executeEvent);
 		script.set('importScript', (path:String) -> {
 			if(!path.endsWith('.hx')) path += '.hx';
 			for(root in roots) add(root + path);
@@ -231,13 +195,20 @@ class Codename
 		{
 			case 'onCreatePost':
 				createNotes();
+				for(note in @:privateAccess play.unspawnNotes) call('onPostNoteCreation', [event({note: note, strumLineID: note.mustPress ? 1 : 0, strumID: note.noteData})]);
+				for(line => strums in [play.opponentStrums, play.playerStrums])
+					for(id => strum in strums.members) call('onPostStrumCreation', [event({strum: strum, player: line, strumID: id})]);
 				call('postCreate');
 			case 'onUpdate': call('update', args);
 			case 'onUpdatePost': call('postUpdate', args);
 			case 'onStepHit': call('stepHit', [@:privateAccess play.curStep]);
 			case 'onBeatHit': call('beatHit', [@:privateAccess play.curBeat]);
 			case 'onSectionHit': call('measureHit', [@:privateAccess play.curSection]);
-			case 'onSongStart': call('onSongStart');
+			case 'onSongStart':
+				call('onStartSong');
+				call('onSongStart');
+			case 'onResume': call('onSubstateClose', [event({})]);
+			case 'onUpdateScore': call('onRatingUpdate', [event({})]);
 			case 'onCountdownTick': allowed = cancellable('onCountdown', {tick: args[0], swagCounter: args[1]});
 			case 'onStartCountdown': allowed = cancellable('onStartCountdown', {});
 			case 'onEndSong': allowed = cancellable('onSongEnd', {});
@@ -268,19 +239,6 @@ class Codename
 	}
 }
 
-class CodenameSprite extends ModchartSprite
-{
-	public function loadSprite(path:String)
-	{
-		if(Paths.fileExists('images/$path.xml', TEXT)) frames = Paths.getSparrowAtlas(path);
-		else loadGraphic(Paths.image(path));
-		return this;
-	}
-
-	public function addAnim(name:String, prefix:String, ?fps:Float = 24, ?loop:Bool = false)
-		animation.addByPrefix(name, prefix, fps, loop);
-}
-
 class CodenameInterp extends CustomInterp
 {
 	static final aliases:Map<String, String> = ['misses' => 'songMisses', 'accuracy' => 'ratingPercent', 'scrollSpeed' => 'songSpeed', 'cpuStrums' => 'opponentStrums'];
@@ -309,7 +267,7 @@ class CodenameInterp extends CustomInterp
 		if(id == 'inst' || aliases.exists(id)) return read(id);
 		var stored = MusicBeatState.getVariables();
 		if(stored.exists(id)) return stored.get(id);
-		if(parentInstance != play && !_instanceFields.contains(id) && Type.getInstanceFields(PlayState).contains(id))
+		if(play != null && parentInstance != play && !_instanceFields.contains(id) && Type.getInstanceFields(PlayState).contains(id))
 			return Reflect.getProperty(play, id);
 		return super.resolve(id);
 	}
@@ -329,6 +287,36 @@ class CodenameInterp extends CustomInterp
 		else if(statics.exists(id)) statics.set(id, value);
 		else Reflect.setProperty(parentInstance, aliases.exists(id) ? aliases.get(id) : id, value);
 		return value;
+	}
+
+	override function get(o:Dynamic, f:String):Dynamic
+	{
+		if(Std.isOfType(o, api.mods.CustomShader))
+		{
+			var value:Dynamic = (cast o:api.mods.CustomShader).hget(f);
+			if(value != null) return value;
+		}
+		return super.get(o, f);
+	}
+
+	override function set(o:Dynamic, f:String, v:Dynamic):Dynamic
+	{
+		if(Std.isOfType(o, api.mods.CustomShader)) return (cast o:api.mods.CustomShader).hset(f, v);
+		return super.set(o, f, v);
+	}
+
+	override function fcall(o:Dynamic, f:String, args:Array<Dynamic>):Dynamic
+	{
+		if(Std.isOfType(o, flixel.FlxCamera) && (f == 'addShader' || f == 'removeShader'))
+		{
+			var camera:flixel.FlxCamera = cast o;
+			var filters:Array<openfl.filters.BitmapFilter> = camera.filters == null ? [] : camera.filters.copy();
+			if(f == 'addShader') filters.push(new openfl.filters.ShaderFilter(args[0]));
+			else filters = filters.filter(item -> !Std.isOfType(item, openfl.filters.ShaderFilter) || (cast item:openfl.filters.ShaderFilter).shader != args[0]);
+			camera.filters = filters;
+			return null;
+		}
+		return super.fcall(o, f, args);
 	}
 
 	override function assign(e1:Expr, e2:Expr):Dynamic
