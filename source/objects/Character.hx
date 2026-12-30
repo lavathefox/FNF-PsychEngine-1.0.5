@@ -152,6 +152,7 @@ class Character extends FlxSprite
 	public function loadCharacterFile(json:Dynamic)
 	{
 		isAnimateAtlas = false;
+		#if MODS_ALLOWED json.image = api.mods.ModAssets.characterImage(json.image); #end
 
 		#if flxanimate
 		var animToFind:String = Paths.getPath('images/' + json.image + '/Animation.json', TEXT);
