@@ -32,6 +32,7 @@ class PauseSubState extends MusicBeatSubstate
 
 	override function create()
 	{
+		#if mobile touchLayout = SWIPE(HIDDEN); #end
 		if(Difficulty.list.length < 2) menuItemsOG.remove('Change Difficulty'); //No need to change difficulty if there is only one!
 		if(PlayState.chartingMode)
 		{
@@ -186,6 +187,8 @@ class PauseSubState extends MusicBeatSubstate
 		{
 			changeSelection(1);
 		}
+
+		#if mobile mobile.MenuTouch.list(this, cast grpMenuShit.members, curSelected, (change:Int) -> changeSelection(change)); #end
 
 		var daSelected:String = menuItems[curSelected];
 		switch (daSelected)

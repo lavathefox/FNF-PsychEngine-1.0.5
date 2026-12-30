@@ -63,6 +63,7 @@ class ControlsSubState extends MusicBeatSubstate
 	public function new()
 	{
 		super();
+		#if mobile touchLayout = TAP(BOTTOM_RIGHT); #end
 
 		#if DISCORD_ALLOWED
 		DiscordClient.changePresence("Controls Menu", null);
@@ -280,7 +281,7 @@ class ControlsSubState extends MusicBeatSubstate
 
 		if(!binding)
 		{
-			if(FlxG.keys.justPressed.ESCAPE || FlxG.gamepads.anyJustPressed(B))
+			if(FlxG.keys.justPressed.ESCAPE || FlxG.gamepads.anyJustPressed(B) #if mobile || controls.BACK #end)
 			{
 				close();
 				return;

@@ -55,6 +55,7 @@ class ModsMenuState extends MusicBeatState
 	}
 	override function create()
 	{
+		#if mobile touchLayout = TAP(TOP_RIGHT); #end
 		Paths.clearStoredMemory();
 		Paths.clearUnusedMemory();
 		persistentUpdate = false;

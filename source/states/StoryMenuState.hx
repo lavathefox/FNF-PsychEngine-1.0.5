@@ -45,6 +45,7 @@ class StoryMenuState extends MusicBeatState
 
 	override function create()
 	{
+		#if mobile touchLayout = SWIPE(BOTTOM_RIGHT); #end
 		Paths.clearStoredMemory();
 		Paths.clearUnusedMemory();
 
@@ -235,6 +236,17 @@ class StoryMenuState extends MusicBeatState
 				FlxG.sound.play(Paths.sound('scrollMenu'));
 				changeDiff = true;
 			}
+
+			#if mobile
+			if(mobile.MenuTouch.tapped(this, leftArrow)) changeDifficulty(-1);
+			else if(mobile.MenuTouch.tapped(this, rightArrow)) changeDifficulty(1);
+			else mobile.MenuTouch.list(this, cast grpWeekText.members, curWeek, function(change:Int)
+			{
+				changeWeek(change);
+				FlxG.sound.play(Paths.sound('scrollMenu'));
+				changeDifficulty();
+			});
+			#end
 
 			if(FlxG.mouse.wheel != 0)
 			{

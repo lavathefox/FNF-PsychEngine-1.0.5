@@ -18,6 +18,8 @@ class Hitbox extends Sprite
 	static final lanes:Array<String> = ['note_left', 'note_down', 'note_up', 'note_right'];
 	static final sides:Array<String> = ['left', 'down', 'up', 'right'];
 
+	static inline final SLIDE_MARGIN:Float = 0.12;
+
 	var zones:Array<{id:String, area:Rectangle, view:Sprite}> = [];
 	var touches:Map<Int, String> = [];
 	var images:Array<BitmapData> = [];
@@ -29,7 +31,7 @@ class Hitbox extends Sprite
 		var hitbox = new Hitbox();
 		Lib.current.stage.addChild(hitbox);
 		Lib.current.stage.addEventListener(TouchEvent.TOUCH_BEGIN, (e:TouchEvent) -> hitbox.touch(e.touchPointID, e.stageX, e.stageY));
-		Lib.current.stage.addEventListener(TouchEvent.TOUCH_MOVE, (e:TouchEvent) -> if(hitbox.touches.exists(e.touchPointID)) hitbox.touch(e.touchPointID, e.stageX, e.stageY));
+		Lib.current.stage.addEventListener(TouchEvent.TOUCH_MOVE, (e:TouchEvent) -> if(hitbox.touches.exists(e.touchPointID)) hitbox.slide(e.touchPointID, e.stageX, e.stageY));
 		Lib.current.stage.addEventListener(TouchEvent.TOUCH_END, (e:TouchEvent) -> hitbox.end(e.touchPointID));
 		FlxG.signals.preUpdate.add(hitbox.step);
 	}
@@ -84,13 +86,18 @@ class Hitbox extends Sprite
 	{
 		var data = ClientPrefs.data;
 		var playing = TouchControls.playing();
-		active = playing && data.hitboxEnabled;
-		var show = data.hitboxEnabled && (playing || preview);
-		var pause = playing && data.hitboxPause;
+		var hidden = ExternalInput.hideTouch();
+		active = playing && data.hitboxEnabled && !hidden;
+		var show = data.hitboxEnabled && !hidden && (playing || preview);
+		var pause = playing && data.hitboxPause && !hidden;
 		var key = ([show, active, pause, stage.stageWidth, stage.stageHeight, data.hitboxStyle, data.hitboxImage, data.hitboxColor,
 			data.hitboxPosition, data.hitboxSize, data.hitboxAlpha, data.hitboxPressAlpha, Mods.currentModDirectory,
-			data.noteLayout, data.vsliceTouch, arrowKey()]:Array<Dynamic>).join('|');
-		if(key == layout) return;
+			data.noteLayout, data.vsliceTouch, arrows(), arrowsReady()]:Array<Dynamic>).join('|');
+		if(key == layout)
+		{
+			if(active && arrows()) followArrows();
+			return;
+		}
 		layout = key;
 		build(show, pause);
 	}
@@ -98,27 +105,42 @@ class Hitbox extends Sprite
 	static function arrows():Bool
 		return backend.NoteLayout.vslice() && ClientPrefs.data.vsliceTouch == 'Arrows';
 
-	static function arrowKey():String
+	static function arrowsReady():Bool
 	{
 		var play = PlayState.instance;
-		if(!arrows() || play == null || FlxG.state != play) return '';
-		return [for(strum in play.playerStrums.members) Std.int(strum.x) + ',' + Std.int(strum.y)].join(';');
+		return play != null && FlxG.state == play && play.playerStrums != null && play.playerStrums.length >= 4;
 	}
 
-	function arrowZones()
+	static function arrowAreas():Array<Rectangle>
 	{
-		var play = PlayState.instance;
-		if(play == null || FlxG.state != play || play.playerStrums.length < 4) return;
-		var strums = play.playerStrums.members;
+		var strums = PlayState.instance.playerStrums.members;
 		var gap = strums[1].x - strums[0].x;
 		var scaleX = FlxG.scaleMode.scale.x;
 		var scaleY = FlxG.scaleMode.scale.y;
-		for(i => id in lanes)
+		return [for(i in 0...lanes.length)
 		{
 			var strum = strums[i];
 			var left = FlxG.game.x + (strum.x + strum.width / 2 - gap / 2) * scaleX;
 			var top = FlxG.game.y + (strum.y - strum.height * 0.75) * scaleY;
-			zone(id, new Rectangle(left, top, gap * scaleX, stage.stageHeight - top), 0);
+			new Rectangle(left, top, gap * scaleX, Lib.current.stage.stageHeight - top);
+		}];
+	}
+
+	function arrowZones()
+	{
+		if(!arrowsReady()) return;
+		var areas = arrowAreas();
+		for(i => id in lanes) zone(id, areas[i], 0);
+	}
+
+	function followArrows()
+	{
+		if(!arrowsReady()) return;
+		var areas = arrowAreas();
+		for(zone in zones)
+		{
+			var index = lanes.indexOf(zone.id);
+			if(index >= 0) zone.area.copyFrom(areas[index]);
 		}
 	}
 
@@ -182,6 +204,16 @@ class Hitbox extends Sprite
 		{
 			var size = h * 0.11;
 			var view = zone('pause', new Rectangle(w - size * 1.3, size * 0.2, size, size), 0.5);
+			var picture = TouchControls.image('pause');
+			if(picture != null)
+			{
+				var bitmap = new Bitmap(picture);
+				bitmap.smoothing = true;
+				bitmap.width = size;
+				bitmap.height = size * picture.height / picture.width;
+				view.addChild(bitmap);
+				return;
+			}
 			view.graphics.beginFill(0xFFFFFF);
 			view.graphics.drawRect(size * 0.25, size * 0.2, size * 0.18, size * 0.6);
 			view.graphics.drawRect(size * 0.57, size * 0.2, size * 0.18, size * 0.6);
@@ -211,6 +243,20 @@ class Hitbox extends Sprite
 		g.endFill();
 	}
 
+	function slide(point:Int, x:Float, y:Float)
+	{
+		var current = touches.get(point);
+		if(current == 'pause') return;
+		for(zone in zones)
+		{
+			if(zone.id == 'pause' || zone.id == current || !zone.area.contains(x, y)) continue;
+			var margin = zone.area.width * SLIDE_MARGIN;
+			if(x < zone.area.x + margin || x > zone.area.right - margin) continue;
+			touch(point, x, y);
+			return;
+		}
+	}
+
 	function touch(point:Int, x:Float, y:Float)
 	{
 		var found:String = null;
@@ -220,6 +266,7 @@ class Hitbox extends Sprite
 		end(point);
 		if(found == null) return;
 		touches.set(point, found);
+		TouchControls.own(point);
 		if(!TouchControls.press(found)) return;
 		highlight(found, true);
 		#if android

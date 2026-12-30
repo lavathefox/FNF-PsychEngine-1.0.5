@@ -17,7 +17,7 @@ class MainMenuState extends MusicBeatState
 	public static var psychEngineVersion:String = '1.0.4'; // This is also used for Discord RPC
 	public static var curSelected:Int = 0;
 	public static var curColumn:MainMenuColumn = CENTER;
-	var allowMouse:Bool = true; //Turn this off to block mouse movement in menus
+	var allowMouse:Bool = #if mobile false #else true #end; //Turn this off to block mouse movement in menus
 
 	var menuItems:FlxTypedGroup<FlxSprite>;
 	var leftItem:FlxSprite;
@@ -40,6 +40,7 @@ class MainMenuState extends MusicBeatState
 	static var showOutdatedWarning:Bool = true;
 	override function create()
 	{
+		#if mobile touchLayout = SWIPE(TOP_RIGHT); #end
 		super.create();
 
 		#if MODS_ALLOWED
@@ -125,6 +126,30 @@ class MainMenuState extends MusicBeatState
 
 		FlxG.camera.follow(camFollow, null, 0.15);
 	}
+
+	#if mobile
+	function touchItems()
+	{
+		var column = curColumn;
+		var index = curSelected;
+		if(leftItem != null && mobile.MenuTouch.tapped(this, leftItem)) column = LEFT;
+		else if(rightItem != null && mobile.MenuTouch.tapped(this, rightItem)) column = RIGHT;
+		else
+		{
+			index = mobile.MenuTouch.index(this, cast menuItems.members.slice(0, optionShit.length));
+			if(index == -1) return;
+			column = CENTER;
+		}
+		if(column == curColumn && index == curSelected)
+		{
+			mobile.TouchControls.tap('accept');
+			return;
+		}
+		curColumn = column;
+		curSelected = index;
+		changeItem();
+	}
+	#end
 
 	function createMenuItem(name:String, x:Float, y:Float):FlxSprite
 	{
@@ -225,6 +250,8 @@ class MainMenuState extends MusicBeatState
 				timeNotMoving += elapsed;
 				if(timeNotMoving > 2) FlxG.mouse.visible = false;
 			}
+
+			#if mobile touchItems(); #end
 
 			switch(curColumn)
 			{

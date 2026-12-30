@@ -55,6 +55,7 @@ class OptionsState extends MusicBeatState
 
 	override function create()
 	{
+		#if mobile touchLayout = SWIPE(BOTTOM_RIGHT); #end
 		#if DISCORD_ALLOWED
 		DiscordClient.changePresence("Options Menu", null);
 		#end
@@ -104,6 +105,8 @@ class OptionsState extends MusicBeatState
 
 	override function update(elapsed:Float) {
 		super.update(elapsed);
+
+		#if mobile mobile.MenuTouch.list(this, cast grpOptions.members, curSelected, changeSelection); #end
 
 		if (controls.UI_UP_P)
 			changeSelection(-1);

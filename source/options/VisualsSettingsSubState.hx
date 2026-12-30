@@ -160,14 +160,6 @@ class VisualsSettingsSubState extends BaseOptionsMenu
 			BOOL);
 		addOption(option);
 
-		#if mobile
-		addOption(new Option('Touch Controls', 'Shows on-screen buttons and the note hitbox.', 'touchControls', BOOL));
-		var touchAlpha:Option = new Option('Touch Opacity', 'Visibility of the touch buttons.', 'touchAlpha', PERCENT);
-		touchAlpha.minValue = 0.1;
-		addOption(touchAlpha);
-		addOption(new Option('Fill Screen', 'Stretches the game to fill tablet screens.', 'fillScreen', BOOL));
-		#end
-
 		super();
 		add(notes);
 		add(splashes);

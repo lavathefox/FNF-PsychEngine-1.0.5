@@ -57,6 +57,7 @@ class GameOverSubstate extends MusicBeatSubstate
 	var overlayConfirmOffsets:FlxPoint = FlxPoint.get();
 	override function create()
 	{
+		#if mobile touchLayout = TAP(BOTTOM_RIGHT); #end
 		instance = this;
 
 		Conductor.songPosition = 0;
@@ -152,7 +153,7 @@ class GameOverSubstate extends MusicBeatSubstate
 
 		if(!isEnding)
 		{
-			if (controls.ACCEPT)
+			if (controls.ACCEPT #if mobile || mobile.MenuTouch.tapped(this) #end)
 			{
 				endBullshit();
 			}

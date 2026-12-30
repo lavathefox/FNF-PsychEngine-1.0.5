@@ -85,6 +85,7 @@ class GameplayChangersSubstate extends MusicBeatSubstate
 	public function new()
 	{
 		super();
+		#if mobile touchLayout = SWIPE(BOTTOM_RIGHT); #end
 		
 		var bg:FlxSprite = new FlxSprite().makeGraphic(FlxG.width, FlxG.height, FlxColor.BLACK);
 		bg.alpha = 0.6;
@@ -142,8 +143,29 @@ class GameplayChangersSubstate extends MusicBeatSubstate
 	var nextAccept:Int = 5;
 	var holdTime:Float = 0;
 	var holdValue:Float = 0;
+	#if mobile
+	function touchOptions()
+	{
+		var index = mobile.MenuTouch.index(this, cast grpOptions.members);
+		if(index == -1) index = attached(cast checkboxGroup.members);
+		if(index == -1) index = attached(cast grpTexts.members);
+		if(index == -1) return;
+		var selected = index == curSelected;
+		if(!selected) changeSelection(index - curSelected);
+		if(curOption.type == BOOL) mobile.TouchControls.tap('accept');
+		else if(selected) mobile.TouchControls.tap('ui_right');
+	}
+
+	function attached(items:Array<FlxSprite>):Int
+	{
+		var index = mobile.MenuTouch.index(this, cast items);
+		return index == -1 ? -1 : items[index].ID;
+	}
+	#end
+
 	override function update(elapsed:Float)
 	{
+		#if mobile touchOptions(); #end
 		if (controls.UI_UP_P)
 			changeSelection(-1);
 

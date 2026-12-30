@@ -28,6 +28,7 @@ class MasterEditorMenu extends MusicBeatState
 
 	override function create()
 	{
+		#if mobile touchLayout = SWIPE(BOTTOM_RIGHT); #end
 		FlxG.camera.bgColor = FlxColor.BLACK;
 		#if DISCORD_ALLOWED
 		// Updating Discord Rich Presence
@@ -78,6 +79,8 @@ class MasterEditorMenu extends MusicBeatState
 
 	override function update(elapsed:Float)
 	{
+		#if mobile mobile.MenuTouch.list(this, cast grpTexts.members, curSelected, changeSelection); #end
+
 		if (controls.UI_UP_P)
 		{
 			changeSelection(-1);

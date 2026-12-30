@@ -54,6 +54,7 @@ class FreeplayState extends MusicBeatState
 
 	override function create()
 	{
+		#if mobile touchLayout = SWIPE(BOTTOM_RIGHT); #end
 		
 		persistentUpdate = true;
 		PlayState.isStoryMode = false;
@@ -171,14 +172,16 @@ class FreeplayState extends MusicBeatState
 
 		curDifficulty = Math.round(Math.max(0, Difficulty.defaultList.indexOf(lastDifficultyName)));
 
-		bottomBG = new FlxSprite(0, FlxG.height - 26).makeGraphic(FlxG.width, 26, 0xFF000000);
+		var bottomHeight:Int = #if mobile 44 #else 26 #end;
+		bottomBG = new FlxSprite(0, FlxG.height - bottomHeight).makeGraphic(FlxG.width, bottomHeight, 0xFF000000);
 		bottomBG.alpha = 0.6;
 		add(bottomBG);
 
 		var leText:String = Language.getPhrase("freeplay_tip", "Press SPACE to listen to the Song / Press CTRL to open the Gameplay Changers Menu / Press RESET to Reset your Score and Accuracy.");
+		#if mobile leText = Language.getPhrase("freeplay_tip_mobile", "Tap a song twice to play / Tap the score to listen / Tap here for Gameplay Changers"); #end
 		bottomString = leText;
 		var size:Int = 16;
-		bottomText = new FlxText(bottomBG.x, bottomBG.y + 4, FlxG.width, leText, size);
+		bottomText = new FlxText(bottomBG.x, bottomBG.y + (bottomHeight - 18) / 2, FlxG.width, leText, size);
 		bottomText.setFormat(Paths.font("vcr.ttf"), size, FlxColor.WHITE, CENTER);
 		bottomText.scrollFactor.set();
 		add(bottomText);
@@ -271,6 +274,14 @@ class FreeplayState extends MusicBeatState
 					holdTime = 0;
 				}
 
+				#if mobile
+				mobile.MenuTouch.list(this, cast grpSongs.members, curSelected, function(change:Int)
+				{
+					changeSelection(change);
+					holdTime = 0;
+				});
+				#end
+
 				if(controls.UI_DOWN || controls.UI_UP)
 				{
 					var checkLastHold:Int = Math.floor((holdTime - 0.5) * 10);
@@ -323,12 +334,20 @@ class FreeplayState extends MusicBeatState
 			}
 		}
 
-		if(FlxG.keys.justPressed.CONTROL && !player.playingMusic)
+		var changers = FlxG.keys.justPressed.CONTROL;
+		var listen = FlxG.keys.justPressed.SPACE;
+		#if mobile
+		if(player.playingMusic) listen = listen || mobile.MenuTouch.tapped(this);
+		else if(mobile.MenuTouch.tapped(this, scoreBG)) listen = true;
+		else if(mobile.MenuTouch.tapped(this, bottomBG)) changers = true;
+		#end
+
+		if(changers && !player.playingMusic)
 		{
 			persistentUpdate = false;
 			openSubState(new GameplayChangersSubstate());
 		}
-		else if(FlxG.keys.justPressed.SPACE)
+		else if(listen)
 		{
 			if(instPlaying != curSelected && !player.playingMusic)
 			{

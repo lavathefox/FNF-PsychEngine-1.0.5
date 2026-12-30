@@ -5,8 +5,13 @@ import objects.StrumNote;
 
 class NoteLayout
 {
+	static var external:Bool = false;
+
+	public static function refresh()
+		external = #if mobile mobile.ExternalInput.hideTouch() #else false #end;
+
 	public static inline function vslice():Bool
-		return ClientPrefs.data.noteLayout == 'V-Slice';
+		return ClientPrefs.data.noteLayout == 'V-Slice' && !external;
 
 	public static inline function down():Bool
 		return vslice() || ClientPrefs.data.downScroll;

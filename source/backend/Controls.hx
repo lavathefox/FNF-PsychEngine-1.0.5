@@ -90,7 +90,7 @@ class Controls
 		var result:Bool = (FlxG.keys.anyJustPressed(keyboardBinds[key]) == true);
 		if(result) controllerMode = false;
 
-		return result || _myGamepadJustPressed(gamepadBinds[key]) == true #if mobile || mobile.TouchControls.justPressed(key) #end #if android || (key == 'back' && FlxG.android.justReleased.BACK) #end;
+		return result || _myGamepadJustPressed(gamepadBinds[key]) == true #if mobile || mobile.TouchControls.justPressed(key) #end #if android || ((key == 'back' || (key == 'pause' && mobile.TouchControls.playing())) && FlxG.android.justReleased.BACK) #end;
 	}
 
 	public function pressed(key:String)

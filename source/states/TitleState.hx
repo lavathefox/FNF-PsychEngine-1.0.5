@@ -66,6 +66,7 @@ class TitleState extends MusicBeatState
 
 	override public function create():Void
 	{
+		#if mobile touchLayout = TAP(HIDDEN); #end
 		Paths.clearStoredMemory();
 		super.create();
 		Paths.clearUnusedMemory();

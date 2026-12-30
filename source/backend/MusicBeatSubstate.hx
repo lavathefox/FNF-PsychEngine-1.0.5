@@ -4,6 +4,7 @@ import flixel.FlxSubState;
 
 class MusicBeatSubstate extends FlxSubState
 {
+	#if mobile public var touchLayout:mobile.TouchLayout = PAD; #end
 	public function new()
 	{
 		super();

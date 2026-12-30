@@ -89,6 +89,7 @@ class LoadingState extends MusicBeatState
 	#end
 	override function create()
 	{
+		#if mobile touchLayout = NONE; #end
 		persistentUpdate = true;
 		barGroup = new FlxSpriteGroup();
 		add(barGroup);

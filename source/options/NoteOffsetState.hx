@@ -37,6 +37,7 @@ class NoteOffsetState extends MusicBeatState
 
 	override public function create()
 	{
+		#if mobile touchLayout = SWIPE(BOTTOM_RIGHT); #end
 		#if DISCORD_ALLOWED
 		DiscordClient.changePresence("Delay/Combo Offset Menu", null);
 		#end
@@ -377,6 +378,19 @@ class NoteOffsetState extends MusicBeatState
 
 			if(controls.UI_LEFT_R || controls.UI_RIGHT_R) holdTime = 0;
 
+			#if mobile
+			if(FlxG.mouse.pressed)
+			{
+				var point = FlxG.mouse.getScreenPosition(camHUD);
+				if(Math.abs(point.y - timeBar.y - timeBar.height / 2) < 60 && point.x > timeBar.x - 40 && point.x < timeBar.x + timeBar.width + 40)
+				{
+					barPercent = Math.round(FlxMath.remapToRange(FlxMath.bound(point.x, timeBar.x, timeBar.x + timeBar.width), timeBar.x, timeBar.x + timeBar.width, delayMin, delayMax));
+					updateNoteDelay();
+				}
+				point.put();
+			}
+			#end
+
 			if(holdTime > 0.5)
 			{
 				barPercent += 100 * addNum * elapsed * mult;
@@ -391,6 +405,10 @@ class NoteOffsetState extends MusicBeatState
 				updateNoteDelay();
 			}
 		}
+
+		#if mobile
+		if(mobile.MenuTouch.tapped(this, changeModeText)) mobile.TouchControls.tap('accept');
+		#end
 
 		if((!controls.controllerMode && controls.ACCEPT) ||
 		(controls.controllerMode && FlxG.gamepads.anyJustPressed(START)))

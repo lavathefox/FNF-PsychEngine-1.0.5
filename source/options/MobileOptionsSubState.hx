@@ -30,7 +30,8 @@ class MobileOptionsSubState extends BaseOptionsMenu
 		vibration.displayFormat = '%vms';
 		addOption(vibration);
 		addSetting('Pause Button', 'Shows a pause button during songs.', 'hitboxPause', BOOL);
-		addSetting('Virtual Pad', 'Shows the direction, accept and back buttons in menus.', 'touchControls', BOOL);
+		addSetting('Virtual Pad', 'Shows direction, accept and back buttons in menus. When off, tap or swipe the menus.', 'touchControls', BOOL);
+		addSetting('Auto Hide Touch', 'Hides the touch controls while a controller or keyboard is connected.', 'touchAutoHide', BOOL);
 		range('Pad Opacity', 'Opacity of the menu buttons.', 'touchAlpha', 0.1, 1);
 		range('Pad Size', 'Size of the menu buttons.', 'touchScale', 0.5, 1.5);
 		addSetting('Fill Screen', 'Stretches the game to fill tablet screens.', 'fillScreen', BOOL);

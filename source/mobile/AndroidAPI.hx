@@ -7,6 +7,8 @@ class AndroidAPI
 {
 	static inline final CLASS = 'com/psychengine/mobile/PsychAPI';
 
+	static var externalInput:Dynamic;
+
 	static function method(name:String, signature:String):Dynamic
 		return JNI.createStaticMethod(CLASS, name, signature);
 
@@ -30,6 +32,12 @@ class AndroidAPI
 
 	public static function toast(message:String)
 		method('toast', '(Ljava/lang/String;)V')(message);
+
+	public static function hasExternalInput():Bool
+	{
+		if(externalInput == null) externalInput = method('hasExternalInput', '()Z');
+		return externalInput();
+	}
 
 	public static function isTablet():Bool
 		return method('isTablet', '()Z')();

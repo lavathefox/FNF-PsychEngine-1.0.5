@@ -5,6 +5,7 @@ import backend.PsychCamera;
 
 class MusicBeatState extends FlxState
 {
+	#if mobile public var touchLayout:mobile.TouchLayout = PAD; #end
 	private var curSection:Int = 0;
 	private var stepsToDo:Int = 0;
 

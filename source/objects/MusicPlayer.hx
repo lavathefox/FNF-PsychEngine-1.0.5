@@ -260,6 +260,7 @@ class MusicPlayer extends FlxGroup
 		if (playingMusic)
 		{
 			instance.bottomText.text = Language.getPhrase('musicplayer_tip', 'Press SPACE to Pause / Press ESCAPE to Exit / Press R to Reset the Song');
+			#if mobile instance.bottomText.text = Language.getPhrase('musicplayer_tip_mobile', 'Tap the screen to Pause / Swipe to change the Time and Speed / Press BACK to Exit'); #end
 			positionSong();
 			
 			progressBar.setRange(0, FlxG.sound.music.length);

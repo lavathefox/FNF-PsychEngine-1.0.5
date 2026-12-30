@@ -19,6 +19,7 @@ class CreditsState extends MusicBeatState
 
 	override function create()
 	{
+		#if mobile touchLayout = SWIPE(BOTTOM_RIGHT); #end
 		#if DISCORD_ALLOWED
 		// Updating Discord Rich Presence
 		DiscordClient.changePresence("In the Menus", null);
@@ -159,6 +160,15 @@ class CreditsState extends MusicBeatState
 					changeSelection(shiftMult);
 					holdTime = 0;
 				}
+
+				#if mobile
+				mobile.MenuTouch.list(this, cast grpOptions.members, curSelected, function(change:Int)
+				{
+					if(unselectableCheck(curSelected + change)) return;
+					changeSelection(change);
+					holdTime = 0;
+				});
+				#end
 
 				if(controls.UI_DOWN || controls.UI_UP)
 				{

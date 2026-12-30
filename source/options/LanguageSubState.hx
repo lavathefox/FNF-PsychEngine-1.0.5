@@ -12,6 +12,7 @@ class LanguageSubState extends MusicBeatSubstate
 	public function new()
 	{
 		super();
+		#if mobile touchLayout = SWIPE(BOTTOM_RIGHT); #end
 
 		var bg = new FlxSprite().loadGraphic(Paths.image('menuDesat'));
 		bg.color = 0xFFea71fd;
@@ -106,6 +107,8 @@ class LanguageSubState extends MusicBeatSubstate
 			changeSelected(1 * mult);
 		if(FlxG.mouse.wheel != 0)
 			changeSelected(FlxG.mouse.wheel * mult);
+
+		#if mobile mobile.MenuTouch.list(this, cast grpLanguages.members, curSelected, changeSelected); #end
 
 		if(controls.BACK)
 		{

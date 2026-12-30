@@ -247,6 +247,8 @@ class PlayState extends MusicBeatState
 	public static var nextReloadAll:Bool = false;
 	override public function create()
 	{
+		#if mobile touchLayout = TAP(HIDDEN); #end
+		NoteLayout.refresh();
 
 		_lastLoadedModDirectory = Mods.currentModDirectory;
 		Paths.clearStoredMemory();

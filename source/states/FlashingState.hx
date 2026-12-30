@@ -15,6 +15,7 @@ class FlashingState extends MusicBeatState
 
 	override function create()
 	{
+		#if mobile touchLayout = TAP(HIDDEN); #end
 		super.create();
 
 		bg = new FlxSprite().makeGraphic(FlxG.width, FlxG.height, FlxColor.BLACK);
@@ -52,6 +53,7 @@ class FlashingState extends MusicBeatState
 			super.update(elapsed);
 			return;
 		}
+		#if mobile mobile.MenuTouch.halves(this, isYes); #end
 		var back:Bool = controls.BACK;
 		if (controls.UI_LEFT_P || controls.UI_RIGHT_P) {
 			FlxG.sound.play(Paths.sound("scrollMenu"), 0.7);

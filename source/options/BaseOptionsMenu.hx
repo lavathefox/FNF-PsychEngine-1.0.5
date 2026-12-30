@@ -30,6 +30,7 @@ class BaseOptionsMenu extends MusicBeatSubstate
 	public function new()
 	{
 		super();
+		#if mobile touchLayout = SWIPE(BOTTOM_RIGHT); #end
 
 		if(title == null) title = 'Options';
 		if(rpcTitle == null) rpcTitle = 'Options Menu';
@@ -120,6 +121,26 @@ class BaseOptionsMenu extends MusicBeatSubstate
 	var bindingBlack:FlxSprite;
 	var bindingText:Alphabet;
 	var bindingText2:Alphabet;
+	#if mobile
+	function touchOptions()
+	{
+		var index = mobile.MenuTouch.index(this, cast grpOptions.members);
+		if(index == -1) index = attached(cast checkboxGroup.members);
+		if(index == -1) index = attached(cast grpTexts.members);
+		if(index == -1) return;
+		var selected = index == curSelected;
+		if(!selected) changeSelection(index - curSelected);
+		if(curOption.type == BOOL) mobile.TouchControls.tap('accept');
+		else if(selected) mobile.TouchControls.tap('ui_right');
+	}
+
+	function attached(items:Array<FlxSprite>):Int
+	{
+		var index = mobile.MenuTouch.index(this, cast items);
+		return index == -1 ? -1 : items[index].ID;
+	}
+	#end
+
 	override function update(elapsed:Float)
 	{
 		super.update(elapsed);
@@ -129,6 +150,8 @@ class BaseOptionsMenu extends MusicBeatSubstate
 			bindingKeyUpdate(elapsed);
 			return;
 		}
+
+		#if mobile touchOptions(); #end
 
 		if (controls.UI_UP_P)
 		{

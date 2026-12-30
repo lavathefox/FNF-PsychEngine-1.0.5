@@ -49,6 +49,7 @@ class NotesColorSubState extends MusicBeatSubstate
 
 	public function new() {
 		super();
+		#if mobile touchLayout = TAP(BOTTOM_LEFT); #end
 		
 		#if DISCORD_ALLOWED
 		DiscordClient.changePresence("Note Colors Menu", null);
@@ -156,6 +157,7 @@ class NotesColorSubState extends MusicBeatSubstate
 		tipTxt.setFormat(Paths.font("vcr.ttf"), 16, FlxColor.WHITE, LEFT, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
 		tipTxt.borderSize = 2;
 		add(tipTxt);
+		#if mobile tip.visible = tipTxt.visible = mobile.ExternalInput.hideTouch(); #end
 		updateTip();
 
 		controllerPointer = new FlxShapeCircle(0, 0, 20, {thickness: 0}, FlxColor.WHITE);

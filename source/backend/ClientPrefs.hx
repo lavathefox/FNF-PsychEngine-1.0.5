@@ -7,7 +7,8 @@ import flixel.input.gamepad.FlxGamepadInputID;
 import states.TitleState;
 
 @:structInit class SaveVariables {
-	public var touchControls:Bool = true;
+	public var touchControls:Bool = false;
+	public var touchAutoHide:Bool = true;
 	public var touchAlpha:Float = 0.5;
 	public var fillScreen:Bool = false;
 	public var touchScale:Float = 1;

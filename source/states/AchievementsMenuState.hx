@@ -22,6 +22,7 @@ class AchievementsMenuState extends MusicBeatState
 
 	override function create()
 	{
+		#if mobile touchLayout = SWIPE(BOTTOM_RIGHT); #end
 		Paths.clearStoredMemory();
 		Paths.clearUnusedMemory();
 
@@ -169,6 +170,15 @@ class AchievementsMenuState extends MusicBeatState
 				}
 				_changeSelection();
 			}
+
+			#if mobile
+			var index = mobile.MenuTouch.index(this, cast grpOptions.members);
+			if(index != -1 && index != curSelected)
+			{
+				curSelected = index;
+				_changeSelection();
+			}
+			#end
 
 			if(options.length > MAX_PER_ROW)
 			{
