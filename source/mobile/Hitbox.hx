@@ -19,7 +19,7 @@ class Hitbox extends Sprite
 	static final sides:Array<String> = ['left', 'down', 'up', 'right'];
 
 	var zones:Array<{id:String, area:Rectangle, view:Sprite}> = [];
-	var touches:Map<Int, String> = [];
+	var touches:Map<Int, Array<String>> = [];
 	var images:Array<BitmapData> = [];
 	var layout:String = '';
 	var active:Bool = false;
@@ -85,25 +85,22 @@ class Hitbox extends Sprite
 		var data = ClientPrefs.data;
 		var playing = TouchControls.playing();
 		active = playing && data.hitboxEnabled;
-		var show = data.hitboxEnabled && (playing || preview);
-		var pause = playing && data.hitboxPause;
+		var show = data.hitboxEnabled && (playing || preview) && !TouchControls.hidden();
+		var pause = playing && data.hitboxPause && !TouchControls.hidden();
 		var key = ([show, active, pause, stage.stageWidth, stage.stageHeight, data.hitboxStyle, data.hitboxImage, data.hitboxColor,
 			data.hitboxPosition, data.hitboxSize, data.hitboxAlpha, data.hitboxPressAlpha, Mods.currentModDirectory,
-			data.noteLayout, data.vsliceTouch, arrowKey()]:Array<Dynamic>).join('|');
-		if(key == layout) return;
-		layout = key;
-		build(show, pause);
+			data.noteLayout, data.vsliceTouch, backend.NoteLayout.vslice(), PlayState.instance != null ? PlayState.instance.playerStrums.length : 0]:Array<Dynamic>).join('|');
+		if(!active && !pause) releaseAll();
+		if(key != layout)
+		{
+			layout = key;
+			build(show, pause);
+		}
+		if(show && arrows()) arrowZones();
 	}
 
 	static function arrows():Bool
 		return backend.NoteLayout.vslice() && ClientPrefs.data.vsliceTouch == 'Arrows';
-
-	static function arrowKey():String
-	{
-		var play = PlayState.instance;
-		if(!arrows() || play == null || FlxG.state != play) return '';
-		return [for(strum in play.playerStrums.members) Std.int(strum.x) + ',' + Std.int(strum.y)].join(';');
-	}
 
 	function arrowZones()
 	{
@@ -118,13 +115,20 @@ class Hitbox extends Sprite
 			var strum = strums[i];
 			var left = FlxG.game.x + (strum.x + strum.width / 2 - gap / 2) * scaleX;
 			var top = FlxG.game.y + (strum.y - strum.height * 0.75) * scaleY;
-			zone(id, new Rectangle(left, top, gap * scaleX, stage.stageHeight - top), 0);
+			var area = new Rectangle(left, top, gap * scaleX, stage.stageHeight - top);
+			var found = false;
+			for(entry in zones)
+				if(entry.id == id)
+				{
+					entry.area.copyFrom(area);
+					found = true;
+				}
+			if(!found) zone(id, area, 0);
 		}
 	}
 
 	function clear()
 	{
-		for(point in [for(point in touches.keys()) point]) end(point);
 		zones = [];
 		removeChildren();
 		for(image in images) image.dispose();
@@ -182,11 +186,42 @@ class Hitbox extends Sprite
 		{
 			var size = h * 0.11;
 			var view = zone('pause', new Rectangle(w - size * 1.3, size * 0.2, size, size), 0.5);
-			view.graphics.beginFill(0xFFFFFF);
-			view.graphics.drawRect(size * 0.25, size * 0.2, size * 0.18, size * 0.6);
-			view.graphics.drawRect(size * 0.57, size * 0.2, size * 0.18, size * 0.6);
-			view.graphics.endFill();
+			var image = pauseImage();
+			if(image != null)
+			{
+				images.push(image);
+				var bitmap = new Bitmap(image);
+				bitmap.smoothing = data.antialiasing;
+				bitmap.width = size;
+				bitmap.height = size;
+				view.addChild(bitmap);
+			}
+			else
+			{
+				view.graphics.beginFill(0x000000, 0.7);
+				view.graphics.drawCircle(size / 2, size / 2, size / 2);
+				view.graphics.endFill();
+				view.graphics.beginFill(0xFFFFFF);
+				view.graphics.drawRoundRect(size * 0.31, size * 0.27, size * 0.14, size * 0.46, size * 0.08);
+				view.graphics.drawRoundRect(size * 0.55, size * 0.27, size * 0.14, size * 0.46, size * 0.08);
+				view.graphics.endFill();
+			}
 		}
+		for(ids in touches) for(id in ids) highlight(id, true);
+	}
+
+	static function pauseImage():BitmapData
+	{
+		#if MODS_ALLOWED
+		var mods = [Mods.currentModDirectory];
+		for(mod in Mods.parseList().enabled) if(!mods.contains(mod)) mods.push(mod);
+		for(mod in mods)
+			if(mod != null && mod.length > 0 && FileSystem.exists(Paths.mods('$mod/images/mobile/pause.png')))
+				return BitmapData.fromFile(Paths.mods('$mod/images/mobile/pause.png'));
+		if(FileSystem.exists(Paths.mods('images/mobile/pause.png')))
+			return BitmapData.fromFile(Paths.mods('images/mobile/pause.png'));
+		#end
+		return null;
 	}
 
 	function draw(view:Sprite, lane:Int, width:Float, height:Float, top:Bool)
@@ -216,26 +251,60 @@ class Hitbox extends Sprite
 		var found:String = null;
 		for(zone in zones)
 			if((active || zone.id == 'pause') && zone.area.contains(x, y)) found = zone.id;
-		if(touches.get(point) == found) return;
-		end(point);
 		if(found == null) return;
-		touches.set(point, found);
-		if(!TouchControls.press(found)) return;
-		highlight(found, true);
+		var ids = touches.get(point);
+		if(ids == null) touches.set(point, ids = []);
+		else if(ids.contains(found) || found == 'pause' || ids.contains('pause')) return;
+		for(id in ids.copy())
+		{
+			if(sustaining(id)) continue;
+			ids.remove(id);
+			up(id);
+		}
+		ids.push(found);
+		down(found);
+	}
+
+	function sustaining(id:String):Bool
+	{
+		var play = PlayState.instance;
+		var index = lanes.indexOf(id);
+		if(play == null || index < 0) return false;
+		for(note in play.notes.members)
+			if(note != null && note.exists && note.mustPress && note.isSustainNote && note.noteData == index
+				&& note.parent != null && note.parent.wasGoodHit && !note.wasGoodHit && !note.tooLate)
+				return true;
+		return false;
+	}
+
+	function down(id:String)
+	{
+		if(!TouchControls.press(id)) return;
+		highlight(id, true);
 		#if android
-		if(found != 'pause' && ClientPrefs.data.hitboxVibration > 0) AndroidAPI.vibrate(ClientPrefs.data.hitboxVibration);
+		if(id != 'pause' && ClientPrefs.data.hitboxVibration > 0) AndroidAPI.vibrate(ClientPrefs.data.hitboxVibration);
 		#end
-		lane(found, true);
+		lane(id, true);
+	}
+
+	function up(id:String)
+	{
+		if(!TouchControls.release(id)) return;
+		highlight(id, false);
+		lane(id, false);
+	}
+
+	function releaseAll()
+	{
+		for(point in [for(point in touches.keys()) point]) end(point);
 	}
 
 	function end(point:Int)
 	{
-		var id = touches.get(point);
-		if(id == null) return;
+		var ids = touches.get(point);
+		if(ids == null) return;
 		touches.remove(point);
-		if(!TouchControls.release(id)) return;
-		highlight(id, false);
-		lane(id, false);
+		for(id in ids) up(id);
 	}
 
 	function highlight(id:String, down:Bool)
