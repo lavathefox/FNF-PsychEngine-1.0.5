@@ -8,7 +8,9 @@ class CustomShader extends ErrorHandledRuntimeShader
 	var values:Map<String, Dynamic> = [];
 
 	public function new(name:String)
+	{
 		super(name, source(name, 'frag'), source(name, 'vert'));
+	}
 
 	static function source(name:String, extension:String):String
 	{
