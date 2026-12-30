@@ -207,6 +207,7 @@ class Codename
 			case 'onSongStart':
 				call('onStartSong');
 				call('onSongStart');
+			case 'onCountdownStarted': call('onPostStartCountdown');
 			case 'onResume': call('onSubstateClose', [event({})]);
 			case 'onUpdateScore': call('onRatingUpdate', [event({})]);
 			case 'onCountdownTick': allowed = cancellable('onCountdown', {tick: args[0], swagCounter: args[1]});
@@ -267,6 +268,8 @@ class CodenameInterp extends CustomInterp
 		if(id == 'inst' || aliases.exists(id)) return read(id);
 		var stored = MusicBeatState.getVariables();
 		if(stored.exists(id)) return stored.get(id);
+		if(play != null && api.mods.CompatFields.globals.contains(id) && !_instanceFields.contains(id))
+			return api.mods.CompatFields.global(id, play);
 		if(play != null && parentInstance != play && !_instanceFields.contains(id) && Type.getInstanceFields(PlayState).contains(id))
 			return Reflect.getProperty(play, id);
 		return super.resolve(id);
@@ -296,12 +299,14 @@ class CodenameInterp extends CustomInterp
 			var value:Dynamic = (cast o:api.mods.CustomShader).hget(f);
 			if(value != null) return value;
 		}
+		if(api.mods.CompatFields.handles(o, f)) return api.mods.CompatFields.get(o, f);
 		return super.get(o, f);
 	}
 
 	override function set(o:Dynamic, f:String, v:Dynamic):Dynamic
 	{
 		if(Std.isOfType(o, api.mods.CustomShader)) return (cast o:api.mods.CustomShader).hset(f, v);
+		if(api.mods.CompatFields.handles(o, f)) return api.mods.CompatFields.set(o, f, v);
 		return super.set(o, f, v);
 	}
 
@@ -314,6 +319,16 @@ class CodenameInterp extends CustomInterp
 			if(f == 'addShader') filters.push(new openfl.filters.ShaderFilter(args[0]));
 			else filters = filters.filter(item -> !Std.isOfType(item, openfl.filters.ShaderFilter) || (cast item:openfl.filters.ShaderFilter).shader != args[0]);
 			camera.filters = filters;
+			return null;
+		}
+		if(f == 'setIcon' && Std.isOfType(o, objects.HealthIcon))
+		{
+			(cast o:objects.HealthIcon).changeIcon(args[0]);
+			return null;
+		}
+		if(f == 'createFilledBar' && Std.isOfType(o, objects.Bar))
+		{
+			(cast o:objects.Bar).setColors(args[0], args[1]);
 			return null;
 		}
 		return super.fcall(o, f, args);
