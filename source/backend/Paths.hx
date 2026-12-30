@@ -354,7 +354,7 @@ class Paths
 				if (FileSystem.exists(mods('$mod/$modKey')))
 					return true;
 
-			if (FileSystem.exists(mods(Mods.currentModDirectory + '/' + modKey)) || FileSystem.exists(mods(modKey)))
+			if (FileSystem.exists(modFolders(modKey)))
 				return true;
 		}
 		#end
@@ -526,6 +526,16 @@ class Paths
 			var fileToCheck:String = mods(mod + '/' + key);
 			if(FileSystem.exists(fileToCheck))
 				return fileToCheck;
+		}
+		if(!FileSystem.exists('mods/' + key))
+		{
+			var folders:Array<String> = Mods.getGlobalMods().copy();
+			if(Mods.currentModDirectory != null && Mods.currentModDirectory.length > 0) folders.unshift(Mods.currentModDirectory);
+			for(mod in folders)
+			{
+				var found:String = api.mods.ModAssets.insensitive(mods(mod + '/' + key));
+				if(found != null) return found;
+			}
 		}
 		return 'mods/' + key;
 	}
