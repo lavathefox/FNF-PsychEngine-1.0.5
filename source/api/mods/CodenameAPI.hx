@@ -8,6 +8,7 @@ class CodenameAPI
 {
 	public static function expose(script:HScript)
 	{
+		ModLog.hook();
 		script.set('FunkinSprite', ModSprite);
 		script.set('FunkinText', flixel.text.FlxText);
 		script.set('CustomShader', CustomShader);
@@ -15,6 +16,8 @@ class CodenameAPI
 		script.set('CoolUtil', ModUtil);
 		script.set('ModUtil', ModUtil);
 		script.set('ModSave', ModSave);
+		script.set('ModAPI', ModAPI);
+		script.set('ModEvents', ModEvents);
 		script.set('FlxPoint', {
 			get: (?x:Float, ?y:Float) -> flixel.math.FlxPoint.get(x ?? 0, y ?? 0),
 			weak: (?x:Float, ?y:Float) -> flixel.math.FlxPoint.weak(x ?? 0, y ?? 0)
