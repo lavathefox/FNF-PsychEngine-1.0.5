@@ -55,6 +55,19 @@ public class PsychAPI {
 		activity.runOnUiThread(new Runnable() {
 			public void run() {
 				activity.getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+				if (Build.VERSION.SDK_INT >= 28) {
+					WindowManager.LayoutParams params = activity.getWindow().getAttributes();
+					params.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+					activity.getWindow().setAttributes(params);
+				}
+				if (Build.VERSION.SDK_INT >= 29) {
+					final View decor = activity.getWindow().getDecorView();
+					decor.post(new Runnable() {
+						public void run() {
+							decor.setSystemGestureExclusionRects(java.util.Collections.singletonList(new android.graphics.Rect(0, 0, decor.getWidth(), decor.getHeight())));
+						}
+					});
+				}
 				activity.getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
 			}
 		});
