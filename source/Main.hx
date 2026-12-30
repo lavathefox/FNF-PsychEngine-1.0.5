@@ -154,6 +154,7 @@ class Main extends Sprite
 		addChild(new FlxGame(game.width, game.height, game.initialState, game.framerate, game.framerate, game.skipSplash, game.startFullscreen));
 
 		#if mobile mobile.TouchControls.init(); #end
+		#if HSCRIPT_ALLOWED api.mods.GlobalScript.init(); #end
 
 		#if !mobile
 		fpsVar = new FPSCounter(10, 3, 0xFFFFFF);
