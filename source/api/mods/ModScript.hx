@@ -68,15 +68,15 @@ class ModScript
 		});
 	}
 
-	public static function roots():Array<String>
+	public static function roots(ownOnly:Bool = false):Array<String>
 	{
 		var result:Array<String> = [];
 		#if MODS_ALLOWED
 		var mods:Array<String> = [];
 		var current = Mods.currentModDirectory;
-		if(current == null || current.length == 0) current = Mods.parseList().enabled[0];
-		if(current != null) mods.push(current);
-		for(mod in Mods.getGlobalMods()) if(!mods.contains(mod)) mods.push(mod);
+		if(!ownOnly && (current == null || current.length == 0)) current = Mods.parseList().enabled[0];
+		if(current != null && current.length > 0) mods.push(current);
+		if(!ownOnly) for(mod in Mods.getGlobalMods()) if(!mods.contains(mod)) mods.push(mod);
 		for(mod in mods) result.push(Paths.mods('$mod/'));
 		#end
 		return result;
@@ -93,7 +93,8 @@ class ModScript
 
 	public static function report(path:String, error:Dynamic)
 	{
-		var text = '$path: $error';
+		var text = 'ERROR: $path: $error';
+		if(!ModLog.once(text)) return;
 		trace(text);
 		if(PlayState.instance != null && FlxG.state == PlayState.instance) PlayState.instance.addTextToDebug(text, FlxColor.RED);
 	}
