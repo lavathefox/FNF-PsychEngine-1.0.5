@@ -136,6 +136,10 @@ class LoadingState extends MusicBeatState
 					Iris.error(Printer.errorToString(e, false), pos);
 					var hscript:HScript = cast (Iris.instances.get(scriptPath), HScript);
 				}
+				catch(e:haxe.Exception)
+				{
+					Iris.error('${e.message}', cast {fileName: scriptPath, showLine: false});
+				}
 				if(hscript != null) hscript.destroy();
 				hscript = null;
 			}
