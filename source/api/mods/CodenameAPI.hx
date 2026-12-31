@@ -13,6 +13,11 @@ class CodenameAPI
 		script.set('FunkinText', flixel.text.FlxText);
 		script.set('CustomShader', CustomShader);
 		script.set('ModState', ModState);
+		script.set('ModSwitchMenu', ModSwitchMenu);
+		script.set('Framerate', CodenameShims.framerate());
+		script.set('Logs', CodenameShims.logs());
+		script.set('Charter', CodenameShims.charter());
+		script.set('window', lime.app.Application.current.window);
 		script.set('CoolUtil', ModUtil);
 		script.set('ModUtil', ModUtil);
 		script.set('ModSave', ModSave);
@@ -42,7 +47,12 @@ class CodenameAPI
 			ghostTapping: ClientPrefs.data.ghostTapping,
 			flashingMenu: ClientPrefs.data.flashing,
 			lowMemoryMode: ClientPrefs.data.lowQuality,
-			autoPause: ClientPrefs.data.autoPause
+			autoPause: ClientPrefs.data.autoPause,
+			camZoomOnBeat: ClientPrefs.data.camZooms,
+			framerate: ClientPrefs.data.framerate,
+			songOffset: ClientPrefs.data.noteOffset,
+			colorHealthBar: true,
+			splashesEnabled: ClientPrefs.data.splashAlpha > 0
 		};
 	}
 
