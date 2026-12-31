@@ -3297,6 +3297,13 @@ class PlayState extends MusicBeatState
 			if(newScript != null)
 				newScript.destroy();
 		}
+		catch(e:haxe.Exception)
+		{
+			Iris.error('${e.message}', cast {fileName: file, showLine: false});
+			var failed:HScript = cast Iris.instances.get(file);
+			if(failed != null)
+				failed.destroy();
+		}
 	}
 	#end
 
