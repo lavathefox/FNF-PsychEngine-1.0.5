@@ -1,6 +1,7 @@
 package scripting;
 
 #if HSCRIPT_ALLOWED
+import api.mods.ModLog;
 import psychlua.HScript;
 #end
 
@@ -53,7 +54,7 @@ class ScriptedState extends MusicBeatState
 			}
 			catch(e:Dynamic)
 			{
-				api.mods.ModLog.once('ERROR: $scriptPath: $e');
+				ModLog.once('ERROR: $scriptPath: $e');
 				trace('Script error in $scriptPath: $e');
 			}
 		}
