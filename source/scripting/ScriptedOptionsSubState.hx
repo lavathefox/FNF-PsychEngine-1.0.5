@@ -3,6 +3,7 @@ package scripting;
 import options.Option;
 import options.BaseOptionsMenu;
 #if HSCRIPT_ALLOWED
+import api.mods.ModLog;
 import psychlua.HScript;
 #end
 
@@ -59,7 +60,7 @@ class ScriptedOptionsSubState extends BaseOptionsMenu
 			}
 			catch(e:Dynamic)
 			{
-				api.mods.ModLog.once('ERROR: $path: $e');
+				ModLog.once('ERROR: $path: $e');
 				trace('Script error in $path: $e');
 			}
 		}
