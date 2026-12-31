@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 ROOT="${1:-.}"
-QUALITY="${AUDIO_QUALITY:-2}"
+QUALITY="${AUDIO_QUALITY:-1}"
 size() { stat -c %s "$1"; }
 keep_smaller() {
 	if [ -s "$2" ] && [ "$(size "$2")" -lt "$(size "$1")" ]; then mv "$2" "$1"; else rm -f "$2"; fi
@@ -15,11 +15,16 @@ if [ "${REMOVE_MP3:-0}" = "1" ]; then
 fi
 
 echo "Optimizing audio..."
-while IFS= read -r -d '' file; do
-	tmp="${file%.ogg}.tmp.ogg"
-	ffmpeg -nostdin -v error -y -i "$file" -map 0:a:0 -c:a libvorbis -q:a "$QUALITY" "$tmp" || rm -f "$tmp"
-	keep_smaller "$file" "$tmp"
-done < <(find "${folders[@]}" -name '*.ogg' -not -path '*/exclude/*' -print0)
+export QUALITY
+find "${folders[@]}" -name '*.ogg' -not -path '*/exclude/*' -print0 |
+	xargs -0 -r -n 1 -P "$(nproc)" bash -c '
+		file="$0"
+		tmp="${file%.ogg}.tmp.ogg"
+		if ffmpeg -nostdin -v error -y -i "$file" -map 0:a:0 -c:a libvorbis -q:a "$QUALITY" "$tmp" && [ -s "$tmp" ] && [ "$(stat -c %s "$tmp")" -lt "$(stat -c %s "$file")" ]; then
+			mv "$tmp" "$file"
+		else
+			rm -f "$tmp"
+		fi'
 
 echo "Optimizing videos..."
 while IFS= read -r -d '' file; do
