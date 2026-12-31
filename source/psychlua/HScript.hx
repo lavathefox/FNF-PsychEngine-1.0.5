@@ -58,6 +58,10 @@ class HScript extends Iris
 				Iris.error(Printer.errorToString(e, false), pos);
 				parent.hscript = null;
 			}
+			catch(e:haxe.Exception) {
+				Iris.error('${e.message}', cast {fileName: parent.scriptName, isLua: true});
+				parent.hscript = null;
+			}
 		}
 		else
 		{
@@ -75,6 +79,11 @@ class HScript extends Iris
 				pos.isLua = true;
 				if(parent.lastCalledFunction != '') pos.funcName = parent.lastCalledFunction;
 				Iris.error(Printer.errorToString(e, false), pos);
+				hs.returnValue = null;
+			}
+			catch(e:haxe.Exception)
+			{
+				Iris.error('${e.message}', cast {fileName: parent.scriptName, isLua: true});
 				hs.returnValue = null;
 			}
 		}
@@ -444,7 +453,7 @@ class HScript extends Iris
 			#end
 			Iris.error(Printer.errorToString(e, false), pos);
 		}
-		catch (e:ValueException) {
+		catch (e:haxe.Exception) {
 			var pos:HScriptInfos = cast this.interp.posInfos();
 			pos.funcName = funcToRun;
 			#if LUA_ALLOWED
