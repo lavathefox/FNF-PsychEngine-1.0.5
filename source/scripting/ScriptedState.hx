@@ -53,6 +53,7 @@ class ScriptedState extends MusicBeatState
 			}
 			catch(e:Dynamic)
 			{
+				api.mods.ModLog.once('ERROR: $scriptPath: $e');
 				trace('Script error in $scriptPath: $e');
 			}
 		}
