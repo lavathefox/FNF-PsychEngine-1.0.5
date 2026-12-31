@@ -1,5 +1,10 @@
 package objects;
 
+#if sys
+import sys.FileSystem;
+import sys.io.File;
+#end
+
 class HealthIcon extends FlxSprite
 {
 	public var sprTracker:FlxSprite;
@@ -22,13 +27,77 @@ class HealthIcon extends FlxSprite
 			setPosition(sprTracker.x + sprTracker.width + 12, sprTracker.y - 30);
 	}
 
+	public static function findPath(char:String):String
+	{
+		if(char == null || char.length == 0) return null;
+		for(name in ['icons/$char', 'icons/icon-$char', 'icons/$char/icon'])
+			if(Paths.fileExists('images/$name.png', IMAGE)) return name;
+		return null;
+	}
+
+	public static function resolve(character:String, song:String):String
+	{
+		var wanted:String = character != null ? StringTools.trim(character) : '';
+		if(wanted != 'face')
+		{
+			var found = fromCharacter(wanted);
+			if(found != null) return found;
+		}
+
+		var opponent = fromCharacter(opponentOf(song));
+		if(opponent != null) return opponent;
+
+		var songName = Paths.formatToSongPath(song);
+		return findPath(songName) != null ? songName : 'face';
+	}
+
+	static function fromCharacter(character:String):String
+	{
+		if(character == null || character.length == 0) return null;
+		if(findPath(character) != null) return character;
+
+		var data:Dynamic = readJson(Paths.getPath('characters/$character.json', TEXT));
+		var icon:String = data != null ? data.healthicon : null;
+		return findPath(icon) != null ? icon : null;
+	}
+
+	static function opponentOf(song:String):String
+	{
+		#if sys
+		var folder:String = Paths.getPath('data/${Paths.formatToSongPath(song)}', TEXT);
+		if(!FileSystem.exists(folder) || !FileSystem.isDirectory(folder)) return null;
+
+		for(file in FileSystem.readDirectory(folder))
+		{
+			var lower = file.toLowerCase();
+			if(!lower.endsWith('.json') || lower.startsWith('events')) continue;
+
+			var chart:Dynamic = readJson('$folder/$file');
+			if(chart == null) continue;
+			if(chart.song != null && !Std.isOfType(chart.song, String)) chart = chart.song;
+			if(chart.player2 != null) return chart.player2;
+		}
+		#end
+		return null;
+	}
+
+	static function readJson(path:String):Dynamic
+	{
+		try
+		{
+			#if sys
+			if(FileSystem.exists(path)) return tjson.TJSON.parse(File.getContent(path));
+			#end
+			if(openfl.utils.Assets.exists(path, TEXT)) return tjson.TJSON.parse(openfl.utils.Assets.getText(path));
+		}
+		catch(e:Dynamic) trace('Invalid JSON "$path": $e');
+		return null;
+	}
+
 	private var iconOffsets:Array<Float> = [0, 0];
 	public function changeIcon(char:String, ?allowGPU:Bool = true) {
 		if(this.char != char) {
-			var name:String = 'icons/' + char;
-			if(!Paths.fileExists('images/' + name + '.png', IMAGE)) name = 'icons/icon-' + char;
-			if(!Paths.fileExists('images/' + name + '.png', IMAGE)) name = 'icons/' + char + '/icon';
-			if(!Paths.fileExists('images/' + name + '.png', IMAGE)) name = 'icons/icon-face';
+			var name:String = findPath(char) ?? 'icons/icon-face';
 
 			var graphic = Paths.image(name, allowGPU);
 			if(graphic == null) graphic = Paths.image('icons/icon-face', allowGPU);
