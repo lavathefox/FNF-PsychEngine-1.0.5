@@ -37,7 +37,6 @@ class Codename
 		this.play = play;
 		var mods:Array<String> = [];
 		if(Mods.currentModDirectory != null && Mods.currentModDirectory.length > 0) mods.push(Mods.currentModDirectory);
-		for(mod in Mods.getGlobalMods()) if(!mods.contains(mod)) mods.push(mod);
 		for(mod in mods)
 		{
 			var root = Paths.mods('$mod/');
@@ -172,7 +171,7 @@ class Codename
 
 	function report(path:String, error:Dynamic)
 	{
-		var text = '$path: $error';
+		var text = 'ERROR: $path: $error';
 		if(!api.mods.ModLog.once(text)) return;
 		trace(text);
 		play.addTextToDebug(text, FlxColor.RED);
