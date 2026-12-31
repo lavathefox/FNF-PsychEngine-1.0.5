@@ -128,7 +128,7 @@ class FreeplayState extends MusicBeatState
 			songText.snapToPosition();
 
 			Mods.currentModDirectory = songs[i].folder;
-			var icon:HealthIcon = new HealthIcon(songs[i].songCharacter);
+			var icon:HealthIcon = new HealthIcon(HealthIcon.resolve(songs[i].songCharacter, songs[i].songName));
 			icon.sprTracker = songText;
 
 			songText.visible = songText.active = songText.isMenuItem = false;
@@ -452,7 +452,7 @@ class FreeplayState extends MusicBeatState
 		else if(controls.RESET && !player.playingMusic)
 		{
 			persistentUpdate = false;
-			openSubState(new ResetScoreSubState(songs[curSelected].songName, curDifficulty, songs[curSelected].songCharacter));
+			openSubState(new ResetScoreSubState(songs[curSelected].songName, curDifficulty, iconArray[curSelected].getCharacter()));
 			FlxG.sound.play(Paths.sound('scrollMenu'));
 		}
 
