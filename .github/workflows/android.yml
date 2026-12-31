@@ -22,6 +22,14 @@ jobs:
       HXCPP_CACHE_MB: 4000
     steps:
       - uses: actions/checkout@v4.1.7
+      - name: Optimize assets
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg pngquant
+          du -sh assets
+          REMOVE_MP3=1 bash setup/optimize_assets.sh .
+          rm -rf assets/exclude
+          du -sh assets
       - uses: krdlab/setup-haxe@master
         with:
           haxe-version: 4.3.4
@@ -96,6 +104,12 @@ jobs:
           if [ "$ARCH" != "armv7" ]; then unzip -l "$APK" | grep "lib/arm64-v8a/"; fi
           mkdir -p out
           cp "$APK" out/PsychEngine-Android-$ARCH.apk
+          {
+            echo "### APK: $(du -h "$APK" | cut -f1)"
+            echo '```'
+            unzip -lv "$APK" | awk '$3 ~ /^[0-9]+$/ && NF >= 8 { split($8, p, "/"); key = p[1] "/" p[2] (p[2] == "assets" ? "/" p[3] : ""); size[key] += $3 } END { for (k in size) printf "%8.1f MB  %s\n", size[k] / 1048576, k }' | sort -rn | head -n 15
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4.3.4
         with:
           name: androidBuild-${{ env.ARCH }}
