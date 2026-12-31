@@ -16,6 +16,7 @@ class GlobalScript
 		if(started) return;
 		started = true;
 		FlxG.signals.preStateSwitch.add(() -> call('preStateSwitch'));
+		FlxG.signals.preStateCreate.add(state -> if(isGameplay(state)) refresh());
 		FlxG.signals.postStateSwitch.add(() -> {
 			refresh();
 			attach();
@@ -28,10 +29,13 @@ class GlobalScript
 		FlxG.signals.postUpdate.add(() -> call('postUpdate', [FlxG.elapsed]));
 	}
 
+	static function isGameplay(state:flixel.FlxState):Bool
+		return Std.isOfType(state, states.PlayState) || Std.isOfType(state, states.LoadingState);
+
 	public static function refresh(force:Bool = false)
 	{
 		#if MODS_ALLOWED
-		var paths:Array<String> = [for(root in ModScript.roots()) if(FileSystem.exists(root + 'data/global.hx')) root + 'data/global.hx'];
+		var paths:Array<String> = [for(root in ModScript.roots(isGameplay(FlxG.state))) if(FileSystem.exists(root + 'data/global.hx')) root + 'data/global.hx'];
 		var next = paths.join('|');
 		if(!force && next == key) return;
 		key = next;
