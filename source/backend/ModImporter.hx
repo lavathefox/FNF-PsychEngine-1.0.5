@@ -21,9 +21,9 @@ class ModImporter
 			var root = Paths.mods(folder) + '/';
 			var vslice = FileSystem.exists(root + '_polymod_meta.json');
 			var codename = isCodename(root);
-			var marker = root + (codename && !vslice ? '.psych_imported_v4' : '.psych_imported');
+			var marker = root + (codename && !vslice ? '.psych_imported_v5' : '.psych_imported');
 			if(!again && FileSystem.exists(marker)) continue;
-			force = again || (codename && !vslice && (FileSystem.exists(root + '.psych_imported') || FileSystem.exists(root + '.psych_imported_v2') || FileSystem.exists(root + '.psych_imported_v3')));
+			force = again || (codename && !vslice && (FileSystem.exists(root + '.psych_imported') || FileSystem.exists(root + '.psych_imported_v2') || FileSystem.exists(root + '.psych_imported_v3') || FileSystem.exists(root + '.psych_imported_v4')));
 			if(vslice ? !ClientPrefs.data.importVSlice : (!codename || !ClientPrefs.data.importCodename)) continue;
 			var errors:Array<String> = [];
 			if(vslice) importVSlice(root, errors);
