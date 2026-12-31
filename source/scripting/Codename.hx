@@ -15,6 +15,12 @@ class Codename
 	var shared:Map<String, Dynamic> = [];
 	var scripts:Array<HScript> = [];
 	var loaded:Array<String> = [];
+	var owners:Array<Dynamic> = [];
+	var lines:Array<Dynamic>;
+	var created:Bool = false;
+	var posted:Bool = false;
+	var cameraLine:Int = -1;
+	static final extensions:Array<String> = ['.hx', '.hscript', '.hsc', '.hxs'];
 	var roots:Array<String> = [];
 	var play:PlayState;
 
@@ -35,13 +41,23 @@ class Codename
 		for(mod in mods)
 		{
 			var root = Paths.mods('$mod/');
-			for(song in list(root + 'songs'))
-				if(song.endsWith('.hx') || FileSystem.exists(root + 'songs/$song/charts'))
-				{
-					roots.push(root);
-					break;
-				}
+			if(supported(root)) roots.push(root);
 		}
+	}
+
+	function supported(root:String):Bool
+	{
+		for(dir in ['songs', 'data/events', 'data/notes', 'data/stages', 'data/characters'])
+			for(file in list(root + dir))
+				if(isScript(file) || (dir == 'songs' && (FileSystem.exists(root + 'songs/$file/charts') || FileSystem.exists(root + 'songs/$file/scripts')))) return true;
+		return false;
+	}
+
+	function isScript(file:String):Bool
+	{
+		for(extension in extensions)
+			if(file.toLowerCase().endsWith(extension)) return true;
+		return false;
 	}
 
 	function list(path:String):Array<String>
@@ -52,42 +68,87 @@ class Codename
 		return files;
 	}
 
-	function folder(path:String)
+	function folder(path:String, deep:Bool = false)
 		for(file in list(path))
-			if(file.endsWith('.hx')) add('$path/$file');
+		{
+			var full = '$path/$file';
+			if(FileSystem.isDirectory(full))
+			{
+				if(deep && difficultyFolder(file)) folder(full, true);
+			}
+			else if(isScript(file)) add(full);
+		}
+
+	function difficultyFolder(file:String):Bool
+	{
+		var name = Paths.formatToSongPath(file);
+		if(name == Paths.formatToSongPath(Difficulty.getString(false))) return true;
+		for(difficulty in Difficulty.list)
+			if(Paths.formatToSongPath(difficulty) == name) return false;
+		return true;
+	}
+
+	function addNamed(base:String, ?parent:Dynamic)
+		for(extension in extensions) add(base + extension, parent);
 
 	function loadAll()
 	{
 		var song = Paths.formatToSongPath(play.songName);
+		var stage = PlayState.curStage.startsWith('cne-') ? PlayState.curStage.substr(4) : PlayState.curStage;
+		lines = [
+			{members: play.opponentStrums.members, characters: [play.dad], cpu: true},
+			{members: play.playerStrums.members, characters: [play.boyfriend], cpu: false},
+			{members: [], characters: [play.gf], cpu: true}
+		];
+		for(root in roots)
+		{
+			folder(root + 'songs');
+			for(dir in list(root + 'songs'))
+				if(Paths.formatToSongPath(dir) == song) folder(root + 'songs/$dir/scripts', true);
+			addNamed(root + 'data/stages/$stage');
+		}
+		characterScripts();
+		created = true;
+		call('create');
+	}
+
+	function characterScripts()
+	{
+		for(i => character in [play.dad, play.boyfriend, play.gf]) lines[i].characters[0] = character;
+		for(root in roots)
+			for(character in [play.gf, play.dad, play.boyfriend])
+				if(character != null) addNamed(root + 'data/characters/${character.curCharacter}', character);
+	}
+
+	function loadChart()
+	{
 		var types:Array<String> = [];
 		for(note in @:privateAccess play.unspawnNotes)
 			if(note.noteType != null && note.noteType.length > 0 && !types.contains(note.noteType)) types.push(note.noteType);
 		for(root in roots)
 		{
-			folder(root + 'songs');
-			for(dir in list(root + 'songs'))
-				if(Paths.formatToSongPath(dir) == song) folder(root + 'songs/$dir/scripts');
-			var stage = PlayState.curStage.startsWith('cne-') ? PlayState.curStage.substr(4) : PlayState.curStage;
-			add(root + 'data/stages/$stage.hx');
-			for(character in [play.gf, play.dad, play.boyfriend])
-				if(character != null) add(root + 'data/characters/${character.curCharacter}.hx', character);
-			for(type in types) add(root + 'data/notes/$type.hx');
+			for(type in types) addNamed(root + 'data/notes/$type');
 			for(event in play.eventNotes)
-				if(event.event.startsWith('CNE:')) add(root + 'data/events/' + event.event.substr(4) + '.hx');
+				if(event.event.startsWith('CNE:')) addNamed(root + 'data/events/' + event.event.substr(4));
 		}
-		call('create');
 	}
 
 	public function add(path:String, ?parent:Dynamic)
 	{
-		if(loaded.contains(path) || !FileSystem.exists(path) || !api.mods.ModScript.runnable(path)) return;
+		for(i => file in loaded)
+			if(file == path && owners[i] == parent) return;
+		if(!FileSystem.exists(path) || !api.mods.ModScript.runnable(path)) return;
 		loaded.push(path);
+		owners.push(parent);
 		try
 		{
-			scripts.push(api.mods.ModScript.load(path, parent ?? play, shared, script -> {
+			var added = api.mods.ModScript.load(path, parent ?? play, shared, script -> {
 				expose(script);
 				if(parent != null) script.set('character', parent);
-			}));
+			});
+			scripts.push(added);
+			if(created) run(added, 'create');
+			if(posted) run(added, 'postCreate');
 		}
 		catch(e:Dynamic)
 			report(path, e);
@@ -96,16 +157,13 @@ class Codename
 	function expose(script:HScript)
 	{
 		script.set('stage', {getSprite: (name:String) -> MusicBeatState.getVariables().get(name)});
-		script.set('strumLines', {members: [
-			{members: play.opponentStrums.members, characters: [play.dad], cpu: true},
-			{members: play.playerStrums.members, characters: [play.boyfriend], cpu: false},
-			{members: [], characters: [play.gf], cpu: true}
-		]});
+		script.set('strumLines', {members: lines});
 		script.set('cpuStrums', play.opponentStrums);
 		script.set('executeEvent', api.mods.CodenameAPI.executeEvent);
 		script.set('importScript', (path:String) -> {
-			if(!path.endsWith('.hx')) path += '.hx';
-			for(root in roots) add(root + path);
+			for(root in roots)
+				if(isScript(path)) add(root + path);
+				else addNamed(root + path);
 		});
 		script.set('disableScript', () -> {
 			scripts.remove(script);
@@ -115,20 +173,21 @@ class Codename
 	function report(path:String, error:Dynamic)
 	{
 		var text = '$path: $error';
+		if(!api.mods.ModLog.once(text)) return;
 		trace(text);
 		play.addTextToDebug(text, FlxColor.RED);
 	}
 
 	public function call(name:String, ?args:Array<Dynamic>)
+		for(script in scripts.copy()) run(script, name, args);
+
+	function run(script:HScript, name:String, ?args:Array<Dynamic>)
 	{
-		for(script in scripts.copy())
+		if(!script.exists(name)) return;
+		try script.call(name, args) catch(e:Dynamic)
 		{
-			if(!script.exists(name)) continue;
-			try script.call(name, args) catch(e:Dynamic)
-			{
-				report(script.origin, e);
-				scripts.remove(script);
-			}
+			report(script.origin, e);
+			if(name == 'update' || name == 'postUpdate') scripts.remove(script);
 		}
 	}
 
@@ -194,10 +253,12 @@ class Codename
 		switch(name)
 		{
 			case 'onCreatePost':
+				loadChart();
 				createNotes();
 				for(note in @:privateAccess play.unspawnNotes) call('onPostNoteCreation', [event({note: note, strumLineID: note.mustPress ? 1 : 0, strumID: note.noteData})]);
 				for(line => strums in [play.opponentStrums, play.playerStrums])
 					for(id => strum in strums.members) call('onPostStrumCreation', [event({strum: strum, player: line, strumID: id})]);
+				posted = true;
 				call('postCreate');
 			case 'onUpdate': call('update', args);
 			case 'onUpdatePost': call('postUpdate', args);
@@ -216,6 +277,12 @@ class Codename
 			case 'onPause': allowed = cancellable('onGamePause', {});
 			case 'onGameOver': allowed = cancellable('onGameOver', {});
 			case 'onMoveCamera':
+				var line = ['dad', 'boyfriend', 'gf'].indexOf(args[0]);
+				if(line != cameraLine)
+				{
+					cameraLine = line;
+					call('onEvent', [event({event: {name: 'Camera Movement', params: [line], time: Conductor.songPosition}})]);
+				}
 				allowed = cancellable('onCameraMove', {position: play.camFollow, target: args[0]});
 			case 'onEvent':
 				var title:String = args[0];
@@ -223,8 +290,10 @@ class Codename
 				if(title.startsWith('CNE:'))
 				{
 					title = title.substr(4);
+					for(root in roots) addNamed(root + 'data/events/$title');
 					try params = Json.parse(args[1]) catch(e:Dynamic) report(title, e);
 				}
+				else if(title == 'Change Character') characterScripts();
 				call('onEvent', [event({event: {name: title, params: params, time: args[3]}})]);
 			case 'goodNoteHitPre': allowed = hit(args[0], true);
 			case 'opponentNoteHitPre': allowed = hit(args[0], false);
