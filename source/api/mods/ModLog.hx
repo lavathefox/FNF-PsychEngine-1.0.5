@@ -2,17 +2,16 @@ package api.mods;
 
 class ModLog
 {
-	static var counts:Map<String, Int> = [];
-	static var order:Array<String> = [];
+	static var seen:Map<String, Bool> = [];
+	static var started:Map<String, Bool> = [];
 	static var hooked:Bool = false;
 
 	public static function once(message:String):Bool
 	{
 		hook();
-		var count = counts.get(message) ?? 0;
-		counts.set(message, count + 1);
-		if(count > 0) return false;
-		order.push(message);
+		if(seen.exists(message)) return false;
+		seen.set(message, true);
+		save(message);
 		return true;
 	}
 
@@ -23,19 +22,41 @@ class ModLog
 		FlxG.signals.preStateSwitch.add(flush);
 	}
 
+	static function save(message:String)
+	{
+		#if MODS_ALLOWED
+		var root = Paths.mods();
+		var mod = Mods.currentModDirectory;
+		var start = message.indexOf(root);
+		if(start > -1)
+		{
+			var parts = message.substr(start + root.length).split('/');
+			if(parts.length > 1 && !Mods.ignoreModFolders.contains(parts[0])) mod = parts[0];
+		}
+		var folder = mod != null && mod.length > 0 && FileSystem.exists(root + mod) ? root + '$mod/' : root;
+		var path = folder + 'script_log.txt';
+		try
+		{
+			if(!started.exists(path))
+			{
+				File.saveContent(path, '');
+				started.set(path, true);
+			}
+			var output = File.append(path, false);
+			output.writeString(message + '\n');
+			output.close();
+		}
+		catch(e:Dynamic)
+			trace('Could not save the script log: $e');
+		#end
+	}
+
 	public static function flush()
 	{
 		#if MODS_ALLOWED
-		var mod = Mods.currentModDirectory;
-		if(order.length > 0 && mod != null && mod.length > 0)
-		{
-			try File.saveContent(Paths.mods('$mod/codename_log.txt'), [for(message in order) '[x${counts.get(message)}] $message'].join('\n'))
-			catch(e:Dynamic) trace('Could not save the mod log: $e');
-		}
 		ModAssets.clear();
 		#end
-		counts = [];
-		order = [];
+		seen = [];
 		ModEvents.clear();
 		CompatFields.clear();
 	}
