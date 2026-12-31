@@ -59,6 +59,7 @@ class ScriptedOptionsSubState extends BaseOptionsMenu
 			}
 			catch(e:Dynamic)
 			{
+				api.mods.ModLog.once('ERROR: $path: $e');
 				trace('Script error in $path: $e');
 			}
 		}
