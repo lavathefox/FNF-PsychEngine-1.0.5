@@ -80,7 +80,7 @@ class Codename
 
 	public function add(path:String, ?parent:Dynamic)
 	{
-		if(loaded.contains(path) || !FileSystem.exists(path)) return;
+		if(loaded.contains(path) || !FileSystem.exists(path) || !api.mods.ModScript.runnable(path)) return;
 		loaded.push(path);
 		try
 		{
