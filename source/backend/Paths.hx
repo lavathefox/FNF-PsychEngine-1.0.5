@@ -239,7 +239,12 @@ class Paths
 					{
 						if(file.toLowerCase() != wanted) continue;
 						var path:String = '$audio/$file';
-						if(!currentTrackedSounds.exists(path)) currentTrackedSounds.set(path, Sound.fromFile(path));
+						if(!currentTrackedSounds.exists(path))
+						{
+							var loaded:Sound = api.mods.ModAudio.load(path);
+							if(loaded == null) continue;
+							currentTrackedSounds.set(path, loaded);
+						}
 						localTrackedAssets.push(path);
 						return currentTrackedSounds.get(path);
 					}
@@ -470,12 +475,11 @@ class Paths
 		if(!currentTrackedSounds.exists(file))
 		{
 			#if sys
-			if(FileSystem.exists(file))
-				currentTrackedSounds.set(file, Sound.fromFile(file));
+			var loaded:Sound = FileSystem.exists(file) ? api.mods.ModAudio.load(file) : null;
 			#else
-			if(OpenFlAssets.exists(file, SOUND))
-				currentTrackedSounds.set(file, OpenFlAssets.getSound(file));
+			var loaded:Sound = OpenFlAssets.exists(file, SOUND) ? OpenFlAssets.getSound(file) : null;
 			#end
+			if(loaded != null) currentTrackedSounds.set(file, loaded);
 			else if(beepOnNull)
 			{
 				trace('SOUND NOT FOUND: $key, PATH: $path');
