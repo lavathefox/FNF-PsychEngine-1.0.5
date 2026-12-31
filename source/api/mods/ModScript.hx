@@ -28,8 +28,28 @@ class ModScript
 		return script;
 	}
 
+	public static function hasCode(code:String):Bool
+		return ~/[;{}=]|\bfunction\b/.match(code);
+
+	public static function runnable(path:String):Bool
+	{
+		if(path.toLowerCase().endsWith('.ui.hx')) return false;
+		#if sys
+		return hasCode(File.getContent(path));
+		#else
+		return true;
+		#end
+	}
+
+	static function typeChecks(code:String):String
+	{
+		var pattern = ~/("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\/\/[^\n]*|\/\*[\s\S]*?\*\/)|\b([A-Za-z_]\w*(?:\.\w+)*)[ \t]+is[ \t]+((?:\w+\.)*[A-Z]\w*)\b/g;
+		return pattern.map(code, reg -> reg.matched(2) == null ? reg.matched(0) : 'Std.isOfType(${reg.matched(2)}, ${reg.matched(3)})');
+	}
+
 	public static function prepare(code:String, shared:Map<String, Dynamic>, exported:Array<String>):String
 	{
+		code = typeChecks(code);
 		code = ~/^[ \t]*import[ \t]+funkin\.[^;\r\n]*;/gm.replace(code, '');
 		code = ~/^([ \t]*)(public|static)[ \t]+(?:(?:public|static)[ \t]+)?var[ \t]+(\w+)([ \t]*:[ \t]*[\w\.<>, ]+?)?[ \t]*(=|;)/gm.map(code, function(reg:EReg)
 		{
@@ -41,10 +61,10 @@ class ModScript
 			if(!assigns) return reg.matched(1);
 			return reg.matched(1) + (exists && target == statics ? 'var __kept =' : '$name =');
 		});
-		return ~/^([ \t]*)public[ \t]+function[ \t]+(\w+)/gm.map(code, function(reg:EReg)
+		return ~/^([ \t]*)(public|static)[ \t]+(?:(?:public|static)[ \t]+)?function[ \t]+(\w+)/gm.map(code, function(reg:EReg)
 		{
-			exported.push(reg.matched(2));
-			return reg.matched(1) + 'function ' + reg.matched(2);
+			if(reg.matched(2) == 'public') exported.push(reg.matched(3));
+			return reg.matched(1) + 'function ' + reg.matched(3);
 		});
 	}
 
