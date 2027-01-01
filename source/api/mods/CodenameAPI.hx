@@ -9,6 +9,7 @@ class CodenameAPI
 	public static function expose(script:HScript)
 	{
 		ModLog.hook();
+		CodenameCompat.expose(script);
 		script.set('FunkinSprite', ModSprite);
 		script.set('FunkinText', flixel.text.FlxText);
 		script.set('CustomShader', CustomShader);
