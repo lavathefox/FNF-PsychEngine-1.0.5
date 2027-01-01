@@ -72,7 +72,7 @@ class StageData {
 			stage = 'stage';
 
 		var stageFile:StageFile = getStageFile(stage);
-		forceNextDirectory = (stageFile != null) ? stageFile.directory : ''; //preventing crashes
+		forceNextDirectory = (stageFile != null) ? stageFile.directory : '';
 	}
 
 	public static function getStageFile(stage:String):StageFile {
@@ -114,7 +114,7 @@ class StageData {
 		return 'stage';
 	}
 
-	public static var reservedNames:Array<String> = ['gf', 'gfGroup', 'dad', 'dadGroup', 'boyfriend', 'boyfriendGroup']; //blocks these names from being used on stage editor's name input text
+	public static var reservedNames:Array<String> = ['gf', 'gfGroup', 'dad', 'dadGroup', 'boyfriend', 'boyfriendGroup'];
 	public static function addObjectsToState(objectList:Array<Dynamic>, gf:FlxSprite, dad:FlxSprite, boyfriend:FlxSprite, ?group:Dynamic = null, ?ignoreFilters:Bool = false)
 	{
 		var addedObjects:Map<String, FlxSprite> = [];
@@ -146,6 +146,40 @@ class StageData {
 						addedObjects.set('boyfriend', boyfriend);
 					}
 
+				case 'animateSprite':
+					#if flxanimate
+					if(!ignoreFilters && !validateVisibility(data.filters)) continue;
+					if(!Paths.fileExists('images/${data.image}/Animation.json', TEXT))
+					{
+						reportMissing(data.image);
+						continue;
+					}
+					var flash = new psychlua.ModchartAnimateSprite(data.x, data.y);
+					flash.ID = num;
+					Paths.loadAnimateAtlas(flash, data.image);
+					var list:Array<objects.Character.AnimArray> = data.animations != null ? cast data.animations : [];
+					for (anim in list)
+					{
+						if(anim.indices == null || anim.indices.length < 1)
+							flash.anim.addBySymbol(anim.anim, anim.name, anim.fps, anim.loop);
+						else
+							flash.anim.addBySymbolIndices(anim.anim, anim.name, anim.indices, anim.fps, anim.loop);
+						if(anim.offsets != null) flash.addOffset(anim.anim, anim.offsets[0], anim.offsets[1]);
+					}
+					if(list.length > 0) flash.playAnim(data.firstAnimation, true);
+					else flash.anim.play();
+					if(data.scale != null) flash.scale.set(data.scale[0], data.scale[1]);
+					flash.scrollFactor.set(data.scroll[0], data.scroll[1]);
+					flash.color = CoolUtil.colorFromString(data.color);
+					flash.alpha = data.alpha ?? 1;
+					flash.angle = data.angle ?? 0;
+					flash.flipX = data.flipX == true;
+					flash.flipY = data.flipY == true;
+					if(data.antialiasing == false) flash.antialiasing = false;
+					if (group != null) group.add(flash);
+					addedObjects.set(data.name, flash);
+					#end
+
 				case 'square', 'sprite', 'animatedSprite':
 					if(!ignoreFilters && !validateVisibility(data.filters)) continue;
 
@@ -154,9 +188,27 @@ class StageData {
 					if(data.type != 'square')
 					{
 						if(data.type == 'sprite')
-							spr.loadGraphic(Paths.image(data.image));
+						{
+							var graphic = Paths.image(data.image);
+							if(graphic == null)
+							{
+								reportMissing(data.image);
+								spr.destroy();
+								continue;
+							}
+							spr.loadGraphic(graphic);
+						}
 						else
-							spr.frames = Paths.getAtlas(data.image);
+						{
+							var atlas = Paths.getMultiAtlas(data.image.split(','));
+							if(atlas == null)
+							{
+								reportMissing(data.image);
+								spr.destroy();
+								continue;
+							}
+							spr.frames = atlas;
+						}
 						
 						if(data.type == 'animatedSprite' && data.animations != null)
 						{
@@ -175,6 +227,11 @@ class StageData {
 									spr.playAnim(anim.anim, true);
 							}
 						}
+						if(data.type == 'animatedSprite' && (data.animations == null || data.animations.length == 0) && spr.numFrames > 1)
+						{
+							spr.animation.add('idle', [for (i in 0...spr.numFrames) i], 24, data.loop == true);
+							spr.playAnim('idle', true);
+						}
 						for (varName in ['antialiasing', 'flipX', 'flipY'])
 						{
 							var dat:Dynamic = Reflect.getProperty(data, varName);
@@ -191,7 +248,7 @@ class StageData {
 					if(data.scale != null && (data.scale[0] != 1.0 || data.scale[1] != 1.0))
 					{
 						spr.scale.set(data.scale[0], data.scale[1]);
-						spr.updateHitbox();
+						if(data.keepHitbox != true) spr.updateHitbox();
 					}
 					spr.scrollFactor.set(data.scroll[0], data.scroll[1]);
 					spr.color = CoolUtil.colorFromString(data.color);
@@ -212,6 +269,15 @@ class StageData {
 			}
 		}
 		return addedObjects;
+	}
+
+	static function reportMissing(image:String)
+	{
+		#if HSCRIPT_ALLOWED
+		api.mods.ModScript.report('images/$image', 'stage image not found');
+		#else
+		trace('Stage image not found: $image');
+		#end
 	}
 
 	public static function validateVisibility(filters:LoadFilters)
