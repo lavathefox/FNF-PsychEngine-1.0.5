@@ -55,7 +55,11 @@ class CrashReport
 		var report:String = read(LAST);
 		var session:String = read(SESSION);
 		if(report == null && session != null)
-			report = 'The game closed unexpectedly while $session.\n\nNo Haxe error was raised. This usually means a native crash or the system ran out of memory.\nTry smaller images, enable GPU Caching or close other apps.';
+		{
+			var cause:String = #if android mobile.AndroidAPI.exitCause() #else '' #end;
+			if(cause != 'user')
+				report = 'The game closed unexpectedly while $session.\n\n' + (cause == '' ? 'No Haxe error was raised and the system did not report a cause.' : cause);
+		}
 		remove(LAST);
 		remove(SESSION);
 		if(report != null) lastReport = report;
