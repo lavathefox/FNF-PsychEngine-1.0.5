@@ -5,6 +5,9 @@ import psychlua.HScript;
 import psychlua.LuaUtils;
 import crowplexus.hscript.Expr;
 import crowplexus.hscript.Tools;
+import api.mods.CodenameCompat;
+import api.mods.CodenameCompat.StrumLine;
+import api.mods.CodenameCompat.StrumLineGroup;
 import objects.Note;
 import states.PlayState;
 import haxe.Json;
@@ -16,7 +19,7 @@ class Codename
 	var scripts:Array<HScript> = [];
 	var loaded:Array<String> = [];
 	var owners:Array<Dynamic> = [];
-	var lines:Array<Dynamic>;
+	var lines:Array<StrumLine>;
 	var created:Bool = false;
 	var posted:Bool = false;
 	var cameraLine:Int = -1;
@@ -95,10 +98,11 @@ class Codename
 		var song = Paths.formatToSongPath(play.songName);
 		var stage = PlayState.curStage.startsWith('cne-') ? PlayState.curStage.substr(4) : PlayState.curStage;
 		lines = [
-			{members: play.opponentStrums.members, characters: [play.dad], cpu: true},
-			{members: play.playerStrums.members, characters: [play.boyfriend], cpu: false},
-			{members: [], characters: [play.gf], cpu: true}
+			new StrumLine(cast play.opponentStrums.members, play.dad, true),
+			new StrumLine(cast play.playerStrums.members, play.boyfriend, false),
+			new StrumLine([], play.gf, true)
 		];
+		Reflect.setField(PlayState.SONG, 'meta', CodenameCompat.meta(roots, song));
 		for(root in roots)
 		{
 			folder(root + 'songs');
@@ -113,7 +117,7 @@ class Codename
 
 	function characterScripts()
 	{
-		for(i => character in [play.dad, play.boyfriend, play.gf]) lines[i].characters[0] = character;
+		for(i => character in [play.dad, play.boyfriend, play.gf]) lines[i].setCharacter(character);
 		for(root in roots)
 			for(character in [play.gf, play.dad, play.boyfriend])
 				if(character != null) addNamed(root + 'data/characters/${character.curCharacter}', character);
@@ -156,7 +160,7 @@ class Codename
 	function expose(script:HScript)
 	{
 		script.set('stage', {getSprite: (name:String) -> MusicBeatState.getVariables().get(name)});
-		script.set('strumLines', {members: lines});
+		script.set('strumLines', new StrumLineGroup(lines));
 		script.set('cpuStrums', play.opponentStrums);
 		script.set('executeEvent', api.mods.CodenameAPI.executeEvent);
 		script.set('importScript', (path:String) -> {
@@ -303,6 +307,7 @@ class Codename
 	public function destroy()
 	{
 		call('destroy');
+		substates.PauseSubState.script = '';
 		for(script in scripts) script.destroy();
 		scripts = [];
 	}
@@ -389,6 +394,8 @@ class CodenameInterp extends CustomInterp
 			camera.filters = filters;
 			return null;
 		}
+		if(f == 'makeSolid' && Std.isOfType(o, flixel.FlxSprite))
+			return CodenameCompat.makeSolid(cast o, args[0], args[1], args.length > 2 ? args[2] : FlxColor.WHITE);
 		if(f == 'setIcon' && Std.isOfType(o, objects.HealthIcon))
 		{
 			(cast o:objects.HealthIcon).changeIcon(args[0]);
