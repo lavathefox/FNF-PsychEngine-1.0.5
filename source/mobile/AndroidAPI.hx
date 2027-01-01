@@ -7,6 +7,9 @@ class AndroidAPI
 {
 	static inline final CLASS = 'com/psychengine/mobile/PsychAPI';
 
+	public static inline final FOLDER = 'PsychEngineNew';
+	public static var lastError:String = '';
+
 	static function method(name:String, signature:String):Dynamic
 		return JNI.createStaticMethod(CLASS, name, signature);
 
@@ -17,10 +20,10 @@ class AndroidAPI
 		method('requestStorageAccess', '()V')();
 
 	public static function externalRoot():String
-		return method('externalRoot', '()Ljava/lang/String;')() + '/.PsychEngineNew/';
+		return method('externalRoot', '()Ljava/lang/String;')() + '/$FOLDER/';
 
 	public static function privateRoot():String
-		return method('privateRoot', '()Ljava/lang/String;')() + '/.PsychEngineNew/';
+		return method('privateRoot', '()Ljava/lang/String;')() + '/$FOLDER/';
 
 	public static function setupScreen()
 		method('setupScreen', '()V')();
@@ -34,10 +37,22 @@ class AndroidAPI
 	public static function isTablet():Bool
 		return method('isTablet', '()Z')();
 
+	static function migrate(root:String)
+	{
+		var target = haxe.io.Path.removeTrailingSlashes(root);
+		var old = target.substr(0, target.lastIndexOf('/') + 1) + '.' + FOLDER;
+		try
+		{
+			if(!FileSystem.exists(target) && FileSystem.exists(old)) FileSystem.rename(old, target);
+		}
+		catch(e:Dynamic) trace('Cannot move $old: $e');
+	}
+
 	public static function useRoot(root:String):Bool
 	{
 		try
 		{
+			migrate(root);
 			if(!FileSystem.exists(root + 'mods')) FileSystem.createDirectory(root + 'mods');
 			if(!FileSystem.exists(root + 'assets')) FileSystem.createDirectory(root + 'assets');
 			File.saveContent(root + '.nomedia', '');
@@ -46,6 +61,7 @@ class AndroidAPI
 		}
 		catch(e:Dynamic)
 		{
+			lastError = Std.string(e);
 			trace('Cannot use $root: $e');
 			return false;
 		}
