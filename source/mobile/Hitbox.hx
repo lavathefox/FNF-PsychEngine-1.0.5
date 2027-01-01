@@ -71,7 +71,7 @@ class Hitbox extends Sprite
 	{
 		for(folder in folders())
 			if(FileSystem.exists(folder + file + '.png'))
-				return BitmapData.fromFile(folder + file + '.png');
+				return api.android.SafeBitmap.load(folder + file + '.png');
 		return null;
 	}
 
@@ -217,9 +217,9 @@ class Hitbox extends Sprite
 		for(mod in Mods.parseList().enabled) if(!mods.contains(mod)) mods.push(mod);
 		for(mod in mods)
 			if(mod != null && mod.length > 0 && FileSystem.exists(Paths.mods('$mod/images/mobile/pause.png')))
-				return BitmapData.fromFile(Paths.mods('$mod/images/mobile/pause.png'));
+				return api.android.SafeBitmap.load(Paths.mods('$mod/images/mobile/pause.png'));
 		if(FileSystem.exists(Paths.mods('images/mobile/pause.png')))
-			return BitmapData.fromFile(Paths.mods('images/mobile/pause.png'));
+			return api.android.SafeBitmap.load(Paths.mods('images/mobile/pause.png'));
 		#end
 		return null;
 	}
