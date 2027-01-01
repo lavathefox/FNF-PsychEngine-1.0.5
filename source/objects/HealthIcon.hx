@@ -94,12 +94,30 @@ class HealthIcon extends FlxSprite
 		return null;
 	}
 
+	static function loadIcon(name:String, allowGPU:Bool):flixel.graphics.FlxGraphic
+	{
+		#if MODS_ALLOWED
+		var file:String = Paths.getPath('images/$name.png', IMAGE);
+		if(file.startsWith('mods/'))
+		{
+			if(Paths.currentTrackedAssets.exists(file))
+			{
+				Paths.localTrackedAssets.push(file);
+				return Paths.currentTrackedAssets.get(file);
+			}
+			var bitmap = api.android.SafeBitmap.load(file);
+			if(bitmap != null) return Paths.cacheBitmap(file, null, bitmap, allowGPU);
+		}
+		#end
+		return Paths.image(name, allowGPU);
+	}
+
 	private var iconOffsets:Array<Float> = [0, 0];
 	public function changeIcon(char:String, ?allowGPU:Bool = true) {
 		if(this.char != char) {
 			var name:String = findPath(char) ?? 'icons/icon-face';
 
-			var graphic = Paths.image(name, allowGPU);
+			var graphic = loadIcon(name, allowGPU);
 			if(graphic == null) graphic = Paths.image('icons/icon-face', allowGPU);
 			if(graphic == null)
 			{
