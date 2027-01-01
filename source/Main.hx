@@ -154,6 +154,7 @@ class Main extends Sprite
 		#if ACHIEVEMENTS_ALLOWED Achievements.load(); #end
 		addChild(new FlxGame(game.width, game.height, game.initialState, game.framerate, game.framerate, game.skipSplash, game.startFullscreen));
 
+		api.android.CrashReport.init();
 		#if mobile mobile.TouchControls.init(); #end
 		#if HSCRIPT_ALLOWED api.mods.GlobalScript.init(); #end
 
@@ -215,6 +216,21 @@ class Main extends Sprite
 	#if CRASH_HANDLER
 	function onCrash(e:UncaughtErrorEvent):Void
 	{
+		#if android
+		if(Std.isOfType(FlxG.state, api.android.CrashState)) return;
+		e.preventDefault();
+		e.stopImmediatePropagation();
+		var details:String = 'Uncaught Error: ' + e.error + '\n';
+		for(item in CallStack.exceptionStack(true))
+			switch(item)
+			{
+				case FilePos(_, file, line, _): details += '$file (line $line)\n';
+				default:
+			}
+		api.android.CrashReport.save(details);
+		FlxG.switchState(new api.android.CrashState(details, () -> new states.MainMenuState()));
+		return;
+		#end
 		var errMsg:String = "";
 		var path:String;
 		var callStack:Array<StackItem> = CallStack.exceptionStack(true);
