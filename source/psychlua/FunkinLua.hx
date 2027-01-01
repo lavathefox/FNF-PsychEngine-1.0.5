@@ -1567,6 +1567,7 @@ class FunkinLua {
 		CustomSubstate.implement(this);
 		ShaderFunctions.implement(this);
 		DeprecatedFunctions.implement(this);
+		api.android.DeviceAPI.implement(this);
 
 		for (name => func in customFunctions)
 		{
