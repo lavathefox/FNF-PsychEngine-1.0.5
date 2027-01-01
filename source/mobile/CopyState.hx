@@ -22,13 +22,18 @@ class CopyState extends flixel.FlxState
 		label.alignment = CENTER;
 		add(label);
 		if(AndroidAPI.hasStorageAccess()) prepare(AndroidAPI.externalRoot());
-		else label.text = 'Tap to allow file access and create the .PsychEngineNew folder.\nPress Back to use the app private folder instead.';
+		else label.text = 'Tap to allow file access and create the PsychEngineNew folder.\nPress Back to use the app private folder instead.';
 	}
 
 	function prepare(path:String)
 	{
-		root = AndroidAPI.useRoot(path) ? path : AndroidAPI.privateRoot();
-		if(root != path) AndroidAPI.useRoot(root);
+		asked = false;
+		if(!AndroidAPI.useRoot(path) && path != AndroidAPI.privateRoot())
+		{
+			label.text = 'Could not create the folder:\n$path\n${AndroidAPI.lastError}\n\nTap to try again.\nPress Back to use the app private folder instead.';
+			return;
+		}
+		root = path;
 		var meta = FlxG.stage.application.meta;
 		marker = meta.get('version') + '-' + meta.get('build');
 		var done = FileSystem.exists(root + '.installed') && File.getContent(root + '.installed') == marker;
@@ -63,8 +68,12 @@ class CopyState extends flixel.FlxState
 			else if(FlxG.android.justReleased.BACK) prepare(AndroidAPI.privateRoot());
 			else if(FlxG.mouse.justPressed)
 			{
-				asked = true;
-				AndroidAPI.requestStorageAccess();
+				if(AndroidAPI.hasStorageAccess()) prepare(AndroidAPI.externalRoot());
+				else
+				{
+					asked = true;
+					AndroidAPI.requestStorageAccess();
+				}
 			}
 			return;
 		}
@@ -73,6 +82,8 @@ class CopyState extends flixel.FlxState
 		label.text = 'Installing files: ${total - queue.length} / $total';
 		if(queue.length == 0)
 		{
+			if(!FileSystem.exists(root + '.installed') || File.getContent(root + '.installed') != marker)
+				AndroidAPI.toast('Game folder: $root');
 			if(failed == 0) File.saveContent(root + '.installed', marker);
 			else AndroidAPI.toast('$failed files could not be copied');
 			AndroidAPI.setupScreen();
