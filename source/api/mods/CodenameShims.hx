@@ -3,7 +3,7 @@ package api.mods;
 class CodenameShims
 {
 	public static final names:Array<String> = ['FunkinSprite', 'FunkinText', 'CustomShader', 'ModState', 'ModSwitchMenu', 'CoolUtil', 'Options',
-		'Framerate', 'Logs', 'Charter', 'Conductor', 'Paths', 'PlayState', 'Alphabet', 'Character', 'Note'];
+		'Framerate', 'Logs', 'Charter', 'Conductor', 'Paths', 'PlayState', 'Alphabet', 'Character', 'Note', 'PauseSubState', 'GameOverSubstate', 'MainMenuState', 'FreeplayState', 'StoryMenuState'];
 
 	static var framerateData:Dynamic;
 
