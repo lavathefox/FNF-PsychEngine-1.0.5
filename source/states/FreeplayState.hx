@@ -51,6 +51,9 @@ class FreeplayState extends MusicBeatState
 	var bottomBG:FlxSprite;
 
 	var player:MusicPlayer;
+	#if mobile
+	var touchBar:mobile.FreeplayBar;
+	#end
 
 	override function create()
 	{
@@ -175,7 +178,7 @@ class FreeplayState extends MusicBeatState
 		bottomBG.alpha = 0.6;
 		add(bottomBG);
 
-		var leText:String = Language.getPhrase("freeplay_tip", "Press SPACE to listen to the Song / Press CTRL to open the Gameplay Changers Menu / Press RESET to Reset your Score and Accuracy.");
+		var leText:String = #if mobile Language.getPhrase("freeplay_tip_mobile", "Tap a Song to select it, tap again to play / Swipe sideways to change the difficulty.") #else Language.getPhrase("freeplay_tip", "Press SPACE to listen to the Song / Press CTRL to open the Gameplay Changers Menu / Press RESET to Reset your Score and Accuracy.") #end;
 		bottomString = leText;
 		var size:Int = 16;
 		bottomText = new FlxText(bottomBG.x, bottomBG.y + 4, FlxG.width, leText, size);
@@ -185,6 +188,10 @@ class FreeplayState extends MusicBeatState
 		
 		player = new MusicPlayer(this);
 		add(player);
+		#if mobile
+		touchBar = new mobile.FreeplayBar();
+		add(touchBar);
+		#end
 		
 		changeSelection();
 		updateTexts();
@@ -323,12 +330,14 @@ class FreeplayState extends MusicBeatState
 			}
 		}
 
-		if(FlxG.keys.justPressed.CONTROL && !player.playingMusic)
+		var tapped:String = #if mobile touchBar.poll() #else null #end;
+
+		if((FlxG.keys.justPressed.CONTROL || tapped == 'changers') && !player.playingMusic)
 		{
 			persistentUpdate = false;
 			openSubState(new GameplayChangersSubstate());
 		}
-		else if(FlxG.keys.justPressed.SPACE)
+		else if(FlxG.keys.justPressed.SPACE || tapped == 'listen')
 		{
 			if(instPlaying != curSelected && !player.playingMusic)
 			{
@@ -449,7 +458,7 @@ class FreeplayState extends MusicBeatState
 			DiscordClient.loadModRPC();
 			#end
 		}
-		else if(controls.RESET && !player.playingMusic)
+		else if((controls.RESET || tapped == 'reset') && !player.playingMusic)
 		{
 			persistentUpdate = false;
 			openSubState(new ResetScoreSubState(songs[curSelected].songName, curDifficulty, iconArray[curSelected].getCharacter()));
