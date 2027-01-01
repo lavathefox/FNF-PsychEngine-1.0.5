@@ -337,6 +337,13 @@ class Paths
 		#end
 	}
 
+	@:keep public static function getFontName(key:String):String
+	{
+		var path:String = key.indexOf('/') < 0 ? font(key) : key;
+		if(OpenFlAssets.exists(path, FONT)) return OpenFlAssets.getFont(path).fontName;
+		return path;
+	}
+
 	inline static public function font(key:String)
 	{
 		var folderKey:String = Language.getFileTranslation('fonts/$key');
