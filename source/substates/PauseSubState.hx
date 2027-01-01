@@ -29,9 +29,50 @@ class PauseSubState extends MusicBeatSubstate
 	var missingText:FlxText;
 
 	public static var songName:String = null;
+	public static var script:String = '';
+
+	#if HSCRIPT_ALLOWED var custom:psychlua.HScript; #end
+	var replaced:Bool = false;
+
+	function loadCustom()
+	{
+		#if HSCRIPT_ALLOWED
+		if(script == null || script.length == 0) return;
+		var name:String = script.endsWith('.hx') ? script : '$script.hx';
+		var path:String = api.mods.ModScript.find(name);
+		if(path == null) return;
+		try custom = api.mods.ModScript.load(path, this, []) catch(e:Dynamic) api.mods.ModScript.report(path, e);
+		var event:Dynamic = {cancelled: false};
+		event.cancel = function(?stop:Bool) event.cancelled = true;
+		event.preventDefault = event.cancel;
+		runCustom('create', [event]);
+		replaced = custom != null && event.cancelled == true;
+		#end
+	}
+
+	function runCustom(name:String, ?args:Array<Dynamic>)
+	{
+		#if HSCRIPT_ALLOWED
+		if(custom != null && !api.mods.ModScript.call(custom, name, args))
+		{
+			custom.destroy();
+			custom = null;
+		}
+		#end
+	}
 
 	override function create()
 	{
+		pauseMusic = new FlxSound();
+		cameras = [FlxG.cameras.list[FlxG.cameras.list.length - 1]];
+		loadCustom();
+		if(replaced)
+		{
+			runCustom('postCreate');
+			super.create();
+			return;
+		}
+
 		if(Difficulty.list.length < 2) menuItemsOG.remove('Change Difficulty'); //No need to change difficulty if there is only one!
 		if(PlayState.chartingMode)
 		{
@@ -55,7 +96,6 @@ class PauseSubState extends MusicBeatSubstate
 		}
 		difficultyChoices.push('BACK');
 
-		pauseMusic = new FlxSound();
 		try
 		{
 			var pauseSong:String = getPauseSong();
@@ -139,7 +179,7 @@ class PauseSubState extends MusicBeatSubstate
 		add(missingText);
 
 		regenMenu();
-		cameras = [FlxG.cameras.list[FlxG.cameras.list.length - 1]];
+		runCustom('postCreate');
 
 		super.create();
 	}
@@ -157,6 +197,17 @@ class PauseSubState extends MusicBeatSubstate
 	var cantUnpause:Float = 0.1;
 	override function update(elapsed:Float)
 	{
+		if(replaced)
+		{
+			super.update(elapsed);
+			runCustom('update', [elapsed]);
+			#if HSCRIPT_ALLOWED
+			if(custom == null || (controls.BACK && !custom.exists('update'))) close();
+			#end
+			return;
+		}
+		runCustom('update', [elapsed]);
+
 		cantUnpause -= elapsed;
 		if (pauseMusic.volume < 0.5)
 			pauseMusic.volume += 0.01 * elapsed;
@@ -363,6 +414,11 @@ class PauseSubState extends MusicBeatSubstate
 
 	override function destroy()
 	{
+		runCustom('destroy');
+		#if HSCRIPT_ALLOWED
+		if(custom != null) custom.destroy();
+		custom = null;
+		#end
 		pauseMusic.destroy();
 		super.destroy();
 	}
