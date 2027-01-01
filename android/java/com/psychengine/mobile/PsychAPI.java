@@ -2,6 +2,8 @@ package com.psychengine.mobile;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.ActivityManager;
+import android.app.ApplicationExitInfo;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -15,6 +17,7 @@ import android.view.View;
 import android.view.WindowManager;
 import android.widget.Toast;
 import java.io.File;
+import java.util.List;
 import org.haxe.extension.Extension;
 
 public class PsychAPI {
@@ -48,6 +51,30 @@ public class PsychAPI {
 	public static String privateRoot() {
 		File dir = Extension.mainActivity.getExternalFilesDir(null);
 		return dir != null ? dir.getAbsolutePath() : Extension.mainActivity.getFilesDir().getAbsolutePath();
+	}
+
+	public static String exitCause() {
+		if (Build.VERSION.SDK_INT < 30) return "";
+		try {
+			ActivityManager manager = (ActivityManager) Extension.mainActivity.getSystemService(Context.ACTIVITY_SERVICE);
+			List<ApplicationExitInfo> exits = manager.getHistoricalProcessExitReasons(null, 0, 1);
+			if (exits.isEmpty()) return "";
+			ApplicationExitInfo info = exits.get(0);
+			String cause;
+			switch (info.getReason()) {
+				case ApplicationExitInfo.REASON_USER_REQUESTED: return "user";
+				case ApplicationExitInfo.REASON_LOW_MEMORY: cause = "Android closed the game because the device was low on memory."; break;
+				case ApplicationExitInfo.REASON_CRASH_NATIVE: cause = "Native crash. This is not necessarily a memory problem."; break;
+				case ApplicationExitInfo.REASON_CRASH: cause = "Java crash."; break;
+				case ApplicationExitInfo.REASON_ANR: cause = "The game stopped responding and Android closed it."; break;
+				case ApplicationExitInfo.REASON_SIGNALED: cause = "The system killed the game process."; break;
+				default: cause = "The game process ended.";
+			}
+			return cause + "\n\nReason: " + info.getReason() + "  Status: " + info.getStatus() + "  Memory used: " + (info.getRss() / 1024) + " MB"
+				+ (info.getDescription() != null ? "\n" + info.getDescription() : "");
+		} catch (Exception e) {
+			return "";
+		}
 	}
 
 	public static void setupScreen() {
