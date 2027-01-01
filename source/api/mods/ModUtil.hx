@@ -1,7 +1,24 @@
 package api.mods;
 
+@:keep
 class ModUtil
 {
+	public static function flxeaseFromString(ease:String, ?suffix:String = ''):Float->Float
+	{
+		if(ease == null || ease.toLowerCase() == 'linear') return FlxEase.linear;
+		var found:Dynamic = Reflect.field(FlxEase, ease + (suffix ?? ''));
+		return found ?? FlxEase.linear;
+	}
+
+	public static function bound(value:Float, min:Float, max:Float):Float
+		return FlxMath.bound(value, min, max);
+
+	public static function lerp(from:Float, to:Float, ratio:Float):Float
+		return fpsLerp(from, to, ratio);
+
+	public static function last(array:Array<Dynamic>):Dynamic
+		return array == null || array.length == 0 ? null : array[array.length - 1];
+
 	public static function quantize(value:Float, snap:Float):Float
 		return Math.fround(value * snap) / snap;
 
