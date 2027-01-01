@@ -414,7 +414,8 @@ class LoadingState extends MusicBeatState
 	static var dontPreloadDefaultVoices:Bool = false;
 	static function _startPool()
 	{
-		#if MULTITHREADED_LOADING
+		if(threadPool != null) return;
+		#if (MULTITHREADED_LOADING && !android)
 		// Due to the Main thread and Discord thread, we decrease it by 2.
 		var threadCount:Int = Std.int(Math.max(1, getCPUThreadsCount() - #if DISCORD_ALLOWED 2 #else 1 #end));
 		#else
@@ -438,6 +439,7 @@ class LoadingState extends MusicBeatState
 			return;
 		}
 
+		api.android.CrashReport.begin('loading the song "${Song.loadedSongName}"');
 		_startPool();
 		imagesToPrepare = [];
 		soundsToPrepare = [];
@@ -813,7 +815,7 @@ class LoadingState extends MusicBeatState
 				if (#if sys FileSystem.exists(file) || #end OpenFlAssets.exists(file, IMAGE))
 				{
 					#if sys
-					var bitmap:BitmapData = BitmapData.fromFile(file);
+					var bitmap:BitmapData = api.android.SafeBitmap.load(file);
 					#else
 					var bitmap:BitmapData = OpenFlAssets.getBitmapData(file, false);
 					#end
