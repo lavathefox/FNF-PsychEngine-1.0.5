@@ -608,6 +608,7 @@ class PlayState extends MusicBeatState
 		splash.alpha = 0.000001;
 
 		super.create();
+		api.android.CrashReport.begin('playing the song "${Song.loadedSongName}" (${Difficulty.getString(false)})');
 		Paths.clearUnusedMemory();
 
 		cacheCountdown();
@@ -3143,6 +3144,7 @@ class PlayState extends MusicBeatState
 
 		NoteSplash.configs.clear();
 		instance = null;
+		api.android.CrashReport.end();
 		super.destroy();
 	}
 
