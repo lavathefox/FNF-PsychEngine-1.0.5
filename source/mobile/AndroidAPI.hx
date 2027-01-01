@@ -25,6 +25,9 @@ class AndroidAPI
 	public static function privateRoot():String
 		return method('privateRoot', '()Ljava/lang/String;')() + '/$FOLDER/';
 
+	public static function exitCause():String
+		return method('exitCause', '()Ljava/lang/String;')();
+
 	public static function setupScreen()
 		method('setupScreen', '()V')();
 
