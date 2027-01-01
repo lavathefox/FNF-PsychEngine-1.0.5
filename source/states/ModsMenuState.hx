@@ -847,7 +847,7 @@ class ModItem extends FlxSpriteGroup
 		}
 
 		var bmp:BitmapData = null;
-		if (FileSystem.exists(file)) bmp = BitmapData.fromFile(file);
+		if (FileSystem.exists(file)) bmp = api.android.SafeBitmap.load(file);
 		else isPixel = false;
 
 		if(FileSystem.exists(file))
