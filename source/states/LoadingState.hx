@@ -45,6 +45,7 @@ class LoadingState extends MusicBeatState
 	static var requestedBitmaps:Map<String, BitmapData> = [];
 	static var mutex:Mutex;
 	static var threadPool:FixedThreadPool = null;
+	static var tasks:Array<Void->Void> = [];
 
 	function new(target:FlxState, stopMusic:Bool)
 	{
@@ -213,7 +214,7 @@ class LoadingState extends MusicBeatState
 				}
 				else stateChangeDelay = Math.max(0, stateChangeDelay - elapsed);
 			}
-			intendedPercent = loaded / loadMax;
+			intendedPercent = loadMax > 0 ? loaded / loadMax : 0;
 		}
 
 		if (curPercent != intendedPercent)
@@ -345,8 +346,25 @@ class LoadingState extends MusicBeatState
 		mutex = null;
 	}
 
+	static function runTask(task:Void->Void)
+	{
+		#if android
+		tasks.push(task);
+		#else
+		threadPool.run(task);
+		#end
+	}
+
 	public static function checkLoaded():Bool
 	{
+		#if android
+		var start:Float = Sys.time();
+		while(tasks.length > 0)
+		{
+			tasks.shift()();
+			if(Sys.time() - start >= 0.008) break;
+		}
+		#end
 		for (key => bitmap in requestedBitmaps)
 		{
 			if (bitmap != null && Paths.cacheBitmap(originalBitmapKeys.get(key), bitmap) != null) {} //trace('finished preloading image $key');
@@ -355,7 +373,7 @@ class LoadingState extends MusicBeatState
 		requestedBitmaps.clear();
 		originalBitmapKeys.clear();
 		// trace('we checked if loaded');
-		return (loaded >= loadMax && initialThreadCompleted);
+		return (tasks.length == 0 && loaded >= loadMax && initialThreadCompleted);
 	}
 
 	public static function loadNextDirectory()
@@ -414,6 +432,7 @@ class LoadingState extends MusicBeatState
 	static var dontPreloadDefaultVoices:Bool = false;
 	static function _startPool()
 	{
+		#if !android
 		if(threadPool != null) return;
 		#if (MULTITHREADED_LOADING && !android)
 		// Due to the Main thread and Discord thread, we decrease it by 2.
@@ -422,10 +441,12 @@ class LoadingState extends MusicBeatState
 		var threadCount:Int = 1;
 		#end
 		threadPool = new FixedThreadPool(threadCount);
+		#end
 	}
 
 	public static function prepareToSong()
 	{
+		tasks = [];
 		if(PlayState.SONG == null)
 		{
 			imagesToPrepare = [];
@@ -462,6 +483,7 @@ class LoadingState extends MusicBeatState
 
 		var song:SwagSong = PlayState.SONG;
 		var folder:String = Paths.formatToSongPath(Song.loadedSongName);
+		var async:Bool = #if android false #else isIntrusive #end;
 		new Future<Bool>(() -> {
 			// LOAD NOTE IMAGE
 			var noteSkin:String = Note.defaultNoteSkin;
@@ -516,7 +538,7 @@ class LoadingState extends MusicBeatState
 			}
 			catch(e:Dynamic) {}
 			return true;
-		}, isIntrusive)
+		}, async)
 		.then((_) -> new Future<Bool>(() -> {
 			if (song.stage == null || song.stage.length < 1)
 				song.stage = StageData.vanillaSongStage(folder);
@@ -582,7 +604,7 @@ class LoadingState extends MusicBeatState
 			if (player2 != player1)
 			{
 				threadsMax++;
-				threadPool.run(() -> {
+				runTask(() -> {
 					try { preloadCharacter(player2, prefixVocals); } catch (e:Dynamic) {}
 					completedThread();
 				});
@@ -590,7 +612,7 @@ class LoadingState extends MusicBeatState
 			if (!stageData.hide_girlfriend && gfVersion != player2 && gfVersion != player1)
 			{
 				threadsMax++;
-				threadPool.run(() -> {
+				runTask(() -> {
 					try { preloadCharacter(gfVersion); } catch (e:Dynamic) {}
 					completedThread();
 				});
@@ -603,7 +625,7 @@ class LoadingState extends MusicBeatState
 				initialThreadCompleted = true;
 			}
 			return true;
-		}, isIntrusive))
+		}, async))
 		.onError((err:Dynamic) -> {
 			trace('ERROR! while preparing song: $err');
 		});
@@ -690,7 +712,7 @@ class LoadingState extends MusicBeatState
 		#if debug
 		var threadSchedule = Sys.time();
 		#end
-		threadPool.run(() -> {
+		runTask(() -> {
 			#if debug
 			var threadStart = Sys.time();
 			trace('$traceData took ${threadStart - threadSchedule}s to start preloading');
