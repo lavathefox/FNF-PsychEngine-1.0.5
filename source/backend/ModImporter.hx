@@ -21,9 +21,9 @@ class ModImporter
 			var root = Paths.mods(folder) + '/';
 			var vslice = FileSystem.exists(root + '_polymod_meta.json');
 			var codename = isCodename(root);
-			var marker = root + (codename && !vslice ? '.psych_imported_v5' : '.psych_imported');
+			var marker = root + (codename && !vslice ? '.psych_imported_v6' : '.psych_imported');
 			if(!again && FileSystem.exists(marker)) continue;
-			force = again || (codename && !vslice && (FileSystem.exists(root + '.psych_imported') || FileSystem.exists(root + '.psych_imported_v2') || FileSystem.exists(root + '.psych_imported_v3') || FileSystem.exists(root + '.psych_imported_v4')));
+			force = again || (codename && !vslice && (FileSystem.exists(root + '.psych_imported') || FileSystem.exists(root + '.psych_imported_v2') || FileSystem.exists(root + '.psych_imported_v3') || FileSystem.exists(root + '.psych_imported_v4') || FileSystem.exists(root + '.psych_imported_v5')));
 			if(vslice ? !ClientPrefs.data.importVSlice : (!codename || !ClientPrefs.data.importCodename)) continue;
 			var errors:Array<String> = [];
 			if(vslice) importVSlice(root, errors);
@@ -137,14 +137,42 @@ class ModImporter
 		return result;
 	}
 
-	static function atlas(root:String, sprite:String):String
+	static function exists(root:String, path:String):Bool
+		return api.mods.ModAssets.insensitive(root + path) != null;
+
+	static function animate(root:String, key:String):Bool
+		return exists(root, 'images/$key/Animation.json');
+
+	static function resolveSheets(root:String, key:String):Array<String>
 	{
-		var key = 'characters/$sprite';
-		var folder = root + 'images/$key';
-		if(!FileSystem.exists(folder) || !FileSystem.isDirectory(folder) || FileSystem.exists('$folder/Animation.json')) return key;
-		var sheets = [for(file in list(folder)) if(file.endsWith('.png') && FileSystem.exists('$folder/' + file.substr(0, file.length - 4) + '.xml')) '$key/' + file.substr(0, file.length - 4)];
+		var folder = api.mods.ModAssets.insensitive(root + 'images/$key');
+		if(folder == null || !FileSystem.isDirectory(folder) || animate(root, key)) return [key];
+		var sheets:Array<String> = [];
+		for(file in list(folder))
+		{
+			if(!file.toLowerCase().endsWith('.png')) continue;
+			var base = file.substr(0, file.length - 4);
+			if(['xml', 'txt', 'json'].filter(extension -> exists(root, 'images/$key/$base.$extension')).length > 0) sheets.push('$key/$base');
+		}
 		sheets.sort(Reflect.compare);
-		return sheets.length > 0 ? sheets.join(',') : key;
+		return sheets.length > 0 ? sheets : [key];
+	}
+
+	static function sheets(root:String, node:Xml, key:String):String
+	{
+		var extra:Array<String> = [];
+		for(child in node.elements())
+		{
+			if(child.nodeName != 'spritesheet' && child.nodeName != 'sheet') continue;
+			var path = child.get('path') ?? (child.firstChild() != null ? child.firstChild().nodeValue : null);
+			if(path != null) extra.push(StringTools.trim(path));
+		}
+		var keys = extra.length == 0 ? [key] : (exists(root, 'images/$key.png') || exists(root, 'images/$key') ? [key] : []).concat(extra);
+		var result:Array<String> = [];
+		for(item in keys)
+			for(sheet in resolveSheets(root, item))
+				if(!result.contains(sheet)) result.push(sheet);
+		return result.join(',');
 	}
 
 	static function event(time:Float, name:String, first:Dynamic = '', second:Dynamic = ''):Array<Dynamic>
@@ -353,11 +381,12 @@ class ModImporter
 				var solid = tag == 'solid' || tag == 'box';
 				var scroll = number(item, 'scroll', 1);
 				var scale = number(item, 'scale', 1);
-				var image = folder + (item.get('sprite') ?? item.get('name'));
+				var image = solid ? '' : sheets(root, item, folder + (item.get('sprite') ?? item.get('name')));
+				var flash = !solid && animate(root, image);
 				var animations:Array<Dynamic> = [for(anim in item.elementsNamed('anim')) {anim: anim.get('name'), name: anim.get('anim'), fps: Std.int(number(anim, 'fps', 24)),
 					loop: anim.get('loop') == 'true' || item.get('type') == 'loop', indices: indices(anim.get('indices')), offsets: [number(anim, 'x', 0), number(anim, 'y', 0)]}];
-				var animated = !solid && (animations.length > 0 || FileSystem.exists(root + 'images/$image.xml'));
-				objects.push({type: solid ? 'square' : animated ? 'animatedSprite' : 'sprite', name: item.get('name') ?? 'object${objects.length}', image: solid ? null : image,
+				var animated = !solid && (animations.length > 0 || image.indexOf(',') != -1 || ['xml', 'txt', 'json'].filter(extension -> exists(root, 'images/$image.$extension')).length > 0);
+				objects.push({type: solid ? 'square' : flash ? 'animateSprite' : animated ? 'animatedSprite' : 'sprite', keepHitbox: !solid && item.get('updateHitbox') != 'true', loop: item.get('type') == 'loop', name: item.get('name') ?? 'object${objects.length}', image: solid ? null : image,
 					x: number(item, 'x', 0), y: number(item, 'y', 0), scroll: [number(item, 'scrollx', scroll), number(item, 'scrolly', scroll)],
 					scale: solid ? [number(item, 'width', 1), number(item, 'height', 1)] : [number(item, 'scalex', scale), number(item, 'scaley', scale)],
 					color: item.get('color') ?? '#FFFFFF', alpha: number(item, 'alpha', 1), angle: number(item, 'angle', 0), flipX: item.get('flipX') == 'true', flipY: item.get('flipY') == 'true',
@@ -468,10 +497,10 @@ class ModImporter
 				guard(file, errors, () -> {
 					var char = element(root + 'data/characters/$file');
 					var name = file.substr(0, file.length - 4);
-					var animations:Array<Dynamic> = [for(anim in char.elementsNamed('anim')) {anim: anim.get('name'), name: anim.get('anim'), fps: number(anim, 'fps', 24),
+					var animations:Array<Dynamic> = [for(anim in char.elementsNamed('anim')) {anim: anim.get('name'), name: anim.get('anim'), fps: number(anim, 'fps', number(char, 'defFps', 24)),
 						loop: anim.get('loop') == 'true', indices: indices(anim.get('indices')), offsets: [number(anim, 'x', 0), number(anim, 'y', 0)]}];
 					var color = Std.parseInt('0x' + (char.get('color') ?? '#A1A1A1').replace('#', ''));
-					character(root, file, atlas(root, char.get('sprite') ?? name), animations, {scale: number(char, 'scale', 1), sing: number(char, 'holdTime', 4), icon: char.get('icon') ?? name,
+					character(root, file, sheets(root, char, 'characters/' + (char.get('sprite') ?? name)), animations, {scale: number(char, 'scale', 1), sing: number(char, 'holdTime', 4), icon: char.get('icon') ?? name,
 						position: [number(char, 'x', 0), number(char, 'y', 0)], camera: [number(char, 'camx', 0), number(char, 'camy', 0)], flip: char.get('flipX') == 'true',
 						pixel: char.get('antialiasing') == 'false', color: [(color >> 16) & 0xFF, (color >> 8) & 0xFF, color & 0xFF]});
 				});
