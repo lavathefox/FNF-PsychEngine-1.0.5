@@ -78,7 +78,8 @@ class CopyState extends flixel.FlxState
 			AndroidAPI.setupScreen();
 			#if LUA_ALLOWED Mods.pushGlobalMods(); #end
 			Mods.loadTopMod();
-			FlxG.switchState(new TitleState());
+			var report = api.android.CrashReport.take();
+			FlxG.switchState(report != null ? new api.android.CrashState(report, () -> new TitleState()) : new TitleState());
 		}
 	}
 }
