@@ -377,6 +377,7 @@ class Paths
 	{
 		var useMod = false;
 		var imageLoaded:FlxGraphic = image(key, parentFolder, allowGPU);
+		if(imageLoaded == null) return null;
 
 		var myXml:Dynamic = getPath('images/$key.xml', TEXT, parentFolder, true);
 		if(OpenFlAssets.exists(myXml) #if MODS_ALLOWED || (FileSystem.exists(myXml) && (useMod = true)) #end )
@@ -445,6 +446,7 @@ class Paths
 
 		var txt:String = modsTxt(key);
 		if(FileSystem.exists(txt)) txtExists = true;
+		if(imageLoaded == null || (!txtExists && !OpenFlAssets.exists(getPath(Language.getFileTranslation('images/$key') + '.txt', TEXT, parentFolder)))) return null;
 
 		return FlxAtlasFrames.fromSpriteSheetPacker(imageLoaded, (txtExists ? File.getContent(txt) : getPath(Language.getFileTranslation('images/$key') + '.txt', TEXT, parentFolder)));
 		#else
