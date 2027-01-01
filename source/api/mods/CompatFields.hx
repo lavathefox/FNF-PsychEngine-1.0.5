@@ -7,9 +7,10 @@ import states.PlayState;
 class CompatFields
 {
 	static final fields:Array<String> = ['forceIsOnScreen', 'zoomFactor', 'initialZoom', 'extra', 'beatInterval', 'beatOffset',
-		'skipNegativeBeats', 'interruptAnims', 'spriteAnimType', 'debugMode', 'splashOffsetX', 'splashOffsetY'];
+		'skipNegativeBeats', 'interruptAnims', 'spriteAnimType', 'debugMode', 'splashOffsetX', 'splashOffsetY', 'lastHit'];
 
-	public static final globals:Array<String> = ['healthBarBG', 'timeBarBG', 'missesTxt', 'accuracyTxt', 'timeBarTxt', 'downscroll', 'maxHealth'];
+	public static final globals:Array<String> = ['healthBarBG', 'timeBarBG', 'missesTxt', 'accuracyTxt', 'timeBarTxt', 'downscroll', 'maxHealth',
+		'events', 'curStepFloat', 'curBeatFloat'];
 
 	static var store:ObjectMap<Dynamic, Map<String, Dynamic>> = new ObjectMap();
 
@@ -29,6 +30,7 @@ class CompatFields
 			case 'extra': set(object, field, new Map<String, Dynamic>());
 			case 'zoomFactor' | 'initialZoom' | 'beatInterval': 1;
 			case 'beatOffset' | 'splashOffsetX' | 'splashOffsetY': 0;
+			case 'lastHit': -5000.0;
 			default: false;
 		}
 	}
@@ -38,6 +40,7 @@ class CompatFields
 		var values = store.get(object);
 		if(values == null) store.set(object, values = new Map<String, Dynamic>());
 		values.set(field, value);
+		if(field == 'lastHit' && Std.isOfType(object, objects.Character)) (cast object:objects.Character).holdTimer = 0;
 		return value;
 	}
 
@@ -51,6 +54,11 @@ class CompatFields
 			case 'timeBarTxt': Reflect.getProperty(play, 'timeTxt');
 			case 'downscroll': ClientPrefs.data.downScroll;
 			case 'maxHealth': 2;
+			#if HSCRIPT_ALLOWED
+			case 'events': CodenameCompat.events(play);
+			#end
+			case 'curStepFloat': Reflect.getProperty(play, 'curDecStep');
+			case 'curBeatFloat': Reflect.getProperty(play, 'curDecBeat');
 			default: null;
 		}
 	}
