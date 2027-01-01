@@ -46,6 +46,7 @@
 		<config:android permission="android.permission.VIBRATE" />
 		<config:android target-sdk-version="34" minimum-sdk-version="23" />
 		<java path="android/java" />
+		<template path="android/templates" />
 	</section>
 
 	<set name="BUILD_DIR" value="export/debug" if="debug" />
