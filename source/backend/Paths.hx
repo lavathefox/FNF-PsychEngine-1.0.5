@@ -186,7 +186,7 @@ class Paths
 	{
 		#if MODS_ALLOWED
 		var file:String = modsVideo(key);
-		if(FileSystem.exists(file)) return file;
+		if(FileSystem.exists(file)) return #if android FileSystem.absolutePath(file) #else file #end;
 		#end
 		return 'assets/videos/$key.$VIDEO_EXT';
 	}
@@ -292,7 +292,7 @@ class Paths
 			var file:String = getPath(key, IMAGE, parentFolder, true);
 			#if MODS_ALLOWED
 			if (FileSystem.exists(file))
-				bitmap = BitmapData.fromFile(file);
+				bitmap = api.android.SafeBitmap.load(file);
 			else #end if (OpenFlAssets.exists(file, IMAGE))
 				bitmap = OpenFlAssets.getBitmapData(file);
 
@@ -349,7 +349,7 @@ class Paths
 		var folderKey:String = Language.getFileTranslation('fonts/$key');
 		#if MODS_ALLOWED
 		var file:String = modFolders(folderKey);
-		if(FileSystem.exists(file)) return file;
+		if(FileSystem.exists(file)) return #if android FileSystem.absolutePath(file) #else file #end;
 		#end
 		return 'assets/$folderKey';
 	}
